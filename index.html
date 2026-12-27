@@ -15487,6 +15487,22 @@ function startTeacher(opts){
   var students=Object.create(null), previous=new Map();   // id -> st, then reconnect permissions by session ID
   var lastKeyAt=0, keyTimer=null, keyPending=false;
   var chatLog=[];
+  /* b60-kick: قايمة المطرودين — مفتاحها sid الطالب، ومتخزنة في localStorage باسم كود الجلسة */
+  var banned=Object.create(null), kickBox=null, kickPending=null;
+  function banStoreKey(){ return code?('sbl_ban_'+code):''; }
+  function loadBans(){
+    banned=Object.create(null);
+    var k=banStoreKey(); if(!k) return;
+    try{
+      var raw=localStorage.getItem(k); if(!raw) return;
+      var o=JSON.parse(raw); if(!o||typeof o!=='object') return;
+      Object.keys(o).forEach(function(x){
+        var v=o[x]; if(!v||typeof v!=='object') return;
+        banned[x]={name:String(v.name||'').slice(0,40), at:+v.at||0};
+      });
+    }catch(e){}
+  }
+  function saveBans(){ var k=banStoreKey(); if(!k) return; try{ localStorage.setItem(k, JSON.stringify(banned)); }catch(e){} }
 
   var ov=document.createElement('div'); ov.className='sbl-overlay';
   ov.innerHTML=''
@@ -15571,7 +15587,7 @@ function startTeacher(opts){
   function renderList(){
     var ids=Object.keys(students);
     $('sbl-h4').textContent='الطلبة ('+ids.length+')';
-    if(!ids.length && !leftLog.length){ $('sbl-list').innerHTML='<div class="sbl-kv">مفيش حد داخل</div>'; return; }
+    if(!ids.length && !leftLog.length && !Object.keys(banned).length){ $('sbl-list').innerHTML='<div class="sbl-kv">مفيش حد داخل</div>'; return; }
     var __rows=ids.map(function(id){
       var s=students[id];
       return '<div class="sbl-stu" data-pid="'+id+'"><span class="nm">'+escapeHtml(s.name||'طالب')+'</span>'
@@ -15583,17 +15599,38 @@ function startTeacher(opts){
         +'<span class="sbl-tag" id="lvl-'+id+'" style="min-width:54px;text-align:center">'+((s.analyser&&s.lvl>0.02)?('▮'.repeat(Math.min(6,Math.max(1,Math.round(s.lvl*24))))):'—')+'</span>'
         +'<button class="sbl-btn s" data-w="'+id+'">'+(s.write?'امنع الكتابة':'اسمح بالكتابة')+'</button>'
         +'<button class="sbl-btn s" data-t="'+id+'">'+(s.talk?'اسكته':'اسمح بالكلام')+'</button>'
-        +'<button class="sbl-btn s" data-c="'+id+'">مسح كتابته</button></div>';
+        +'<button class="sbl-btn s" data-c="'+id+'">مسح كتابته</button>'
+        +'<button class="sbl-btn d s" data-k="'+id+'" title="طرد الطالب من الحصة">🚫 طرد</button></div>';
     });
     leftLog.slice(-8).forEach(function(x){
       __rows.push('<div class="sbl-stu" data-out="1"><span class="nm">'+escapeHtml(x.name||'طالب')+'</span>'
         +'<span class="sbl-tag">خرج</span><span class="sbl-tag">'+fmtDur(x.ms)+'</span></div>');
     });
+    /* b60-kick: قسم المطرودين — كل واحد جنبه زرار إلغاء الحظر */
+    var __bk=Object.keys(banned);
+    if(__bk.length){
+      __rows.push('<div style="margin-top:10px;padding-top:8px;border-top:1px solid #dde4ee;font-size:12px;font-weight:800;color:#b00020">🚫 المطرودين ('+__bk.length+')</div>');
+      __bk.forEach(function(k){
+        var b=banned[k]||{};
+        __rows.push('<div class="sbl-stu sbl-banrow" data-ban="'+k+'"><span class="nm" style="text-decoration:line-through;color:#8a97a8">'+escapeHtml(b.name||'طالب')+'</span>'
+          +'<span class="sbl-tag" style="background:#b00020;border-color:#b00020;color:#fff">مطرود</span>'
+          +'<button class="sbl-btn s" data-u="'+k+'">↩ إلغاء الحظر</button></div>');
+      });
+    }
     $('sbl-list').innerHTML=__rows.join('');
     ids.forEach(paintT2S);
     Array.prototype.forEach.call($('sbl-list').querySelectorAll('[data-w]'),function(b){ b.onclick=function(){ setWrite(b.getAttribute('data-w'), !students[b.getAttribute('data-w')].write); }; });
     Array.prototype.forEach.call($('sbl-list').querySelectorAll('[data-t]'),function(b){ b.onclick=function(){ setTalk(b.getAttribute('data-t'), !students[b.getAttribute('data-t')].talk); }; });
     Array.prototype.forEach.call($('sbl-list').querySelectorAll('[data-c]'),function(b){ b.onclick=function(){ var id=b.getAttribute('data-c'); var st=students[id]; if(opts.onClearStudent) try{ opts.onClearStudent(st?st.name:null); }catch(e){} try{ bcast({t:'clear-mine', name:st?st.name:''}, id); }catch(e){} /* b61 */ toast('اتمسحت كتابة '+(st?st.name:'الطالب')); }; });
+    /* b60-kick: أزرار الطرد وإلغاء الحظر */
+    Array.prototype.forEach.call($('sbl-list').querySelectorAll('.sbl-stu[data-pid]'),function(row){
+      var kb=row.querySelector('[data-k]'); if(!kb) return;
+      kb.onclick=function(){ askKick(row.getAttribute('data-pid')); };
+    });
+    Array.prototype.forEach.call($('sbl-list').querySelectorAll('.sbl-banrow'),function(row){
+      var ub=row.querySelector('[data-u]'); if(!ub) return;
+      ub.onclick=function(){ unban(row.getAttribute('data-ban')); };
+    });
   }
 
   function sig(st,msg){ if(st.sig && st.sig.open){ try{ st.sig.send(msg); }catch(e){} } else if(st.outbox){ st.outbox.push(msg); } }
@@ -15668,6 +15705,17 @@ function startTeacher(opts){
         st.name=typeof d.name==='string'?d.name.slice(0,40)||'طالب':'طالب';
         st.sid=typeof d.sid==='string'&&/^[0-9a-f]{32}$/.test(d.sid)?d.sid:'';
         st.lastSeen=Date.now();
+        /* b60-kick: طالب مطرود — يترفض دخوله فورًا حتى لو عمل تحديث أو دخل الكود تاني */
+        if(st.sid && banned[st.sid]){
+          var _bnm=(banned[st.sid]&&banned[st.sid].name)||st.name||'طالب';
+          sig(st,{t:'kicked', name:st.name||''});
+          var _bsig=st.sig;
+          setTimeout(function(){ try{ if(_bsig) _bsig.close(); }catch(e){} },900);
+          try{ dropStudent(st,false); }catch(e){}
+          try{ renderList(); }catch(e){}
+          toast('🚫 '+_bnm+' مطرود — اترفض دخوله');
+          return;
+        }
         if(st.sid){
           Object.keys(students).forEach(function(k){
             var old=students[k]; if(old!==st&&old.sid===st.sid){ dropStudent(old,true); try{old.sig.close();}catch(e){} }
@@ -15706,7 +15754,7 @@ function startTeacher(opts){
       else if(d.t==='clear-mine'){ try{ if(opts.onClearStudent) opts.onClearStudent(st.name); }catch(e){} try{ bcast({t:'clear-mine', name:st.name}, st.sig.peer); }catch(e){} }
       else if(d.t==='erase-mine'){
         try{ if(onEraseStudent) onEraseStudent(st.name, d.ids||[]); }catch(e){}
-        try{ bcast({t:'erase-student', name:st.name, ids:d.ids||[]}, st.sig.peer); }catch(e){}   /* b61: المسح يوصل لباقي الطلبة */
+        try{ bcast({t:'erase-student', name:st.name, ids:d.ids||[]}, st.sig.peer); }catch(e){}   /* b61 */
         try{ toast((st.name||'طالب')+' مسح خط من كتابته'); }catch(e){}
       }
       else if(d.t==='chat'){
@@ -15731,14 +15779,63 @@ function startTeacher(opts){
     if(st.pc) st.pc.close();
     if(st.audioEl){ st.audioEl.pause(); st.audioEl.srcObject=null; st.audioEl.remove(); }
     try{
-      var __ms=(st.joinedAt?Date.now()-st.joinedAt:(Date.now()-(st.born||Date.now())));
-      leftLog.push({name:st.name||'طالب', sid:st.sid||'', ms:__ms, at:Date.now()});
-      if(leftLog.length>60) leftLog.shift();
+      if(!st.__kick){   /* b60-kick: المطرود ليه سطره في قسم المطرودين، مش في سجل الخروج */
+        var __ms=(st.joinedAt?Date.now()-st.joinedAt:(Date.now()-(st.born||Date.now())));
+        leftLog.push({name:st.name||'طالب', sid:st.sid||'', ms:__ms, at:Date.now()});
+        if(leftLog.length>60) leftLog.shift();
+      }
     }catch(e){}
     if(students[st.sig.peer]===st) delete students[st.sig.peer];
     try{ renderList(); }catch(e){}
   }
-  try{ window.__sblRender=renderList; window.__sblBell=bell; window.__sblTest={students:students, render:renderList, bell:bell, left:function(){return leftLog;}}; }catch(e){}
+  /* ===== b60-kick: طرد طالب من الحصة ===== */
+  function kickModal(){
+    if(kickBox) return kickBox;
+    kickBox=document.createElement('div');
+    kickBox.id='sbl-kickbox';
+    kickBox.style.cssText='position:fixed;inset:0;background:rgba(8,18,32,.55);z-index:2147483646;display:none;align-items:center;justify-content:center;padding:16px;direction:rtl';
+    kickBox.innerHTML='<div style="background:#fff;border-radius:14px;max-width:340px;width:100%;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.35);text-align:center;font-family:inherit;color:#12233d">'
+      +'<div style="font-size:34px;line-height:1">🚫</div>'
+      +'<div id="sbl-kicktxt" style="font-size:15px;font-weight:800;margin:10px 0 6px;line-height:1.7"></div>'
+      +'<div style="font-size:12px;color:#5a6b85;line-height:1.7;margin-bottom:14px">هيخرج من الحصة فورًا ويتقفل اتصاله وصوته، ومش هيرجع غير لو لغيت الحظر.</div>'
+      +'<div style="display:flex;gap:8px">'
+      +'<button id="sbl-kickno" class="sbl-btn s" style="flex:1;padding:10px">إلغاء</button>'
+      +'<button id="sbl-kicky" class="sbl-btn d" style="flex:1;padding:10px;background:#b00020;color:#fff;border-color:#b00020">طرد</button>'
+      +'</div></div>';
+    document.body.appendChild(kickBox);
+    kickBox.querySelector('#sbl-kickno').onclick=function(){ hideKick(); };
+    kickBox.querySelector('#sbl-kicky').onclick=function(){ var id=kickPending; hideKick(); if(id) doKick(id); };
+    kickBox.addEventListener('click',function(e){ if(e.target===kickBox) hideKick(); });
+    return kickBox;
+  }
+  function askKick(id){
+    var st=students[id]; if(!st||st.dropped) return;
+    kickPending=id;
+    var b=kickModal();
+    b.querySelector('#sbl-kicktxt').textContent='تأكد إنك عايز تطلع '+(st.name||'الطالب')+' من الحصة؟';
+    b.style.display='flex';
+  }
+  function hideKick(){ kickPending=null; if(kickBox) kickBox.style.display='none'; }
+  function doKick(id){
+    var st=students[id]; if(!st||st.dropped) return;
+    var nm=st.name||'طالب';
+    st.__kick=true;
+    if(st.sid){ banned[st.sid]={name:nm, at:Date.now()}; saveBans(); }
+    try{ sig(st,{t:'kicked', name:nm}); }catch(e){}
+    var _sig=st.sig;
+    try{ dropStudent(st,false); }catch(e){}
+    setTimeout(function(){ try{ if(_sig) _sig.close(); }catch(e){} },700);
+    try{ relayAudio(); }catch(e){}
+    try{ renderList(); }catch(e){}
+    toast('🚫 '+nm+' اتطرد من الحصة');
+    if(opts.onKick) try{ opts.onKick(nm); }catch(e){}
+  }
+  function unban(k){
+    var b=banned[k]; if(!b) return;
+    delete banned[k]; saveBans(); renderList();
+    toast('↩ '+(b.name||'الطالب')+' اتشال حظره — يقدر يدخل تاني');
+  }
+  try{ window.__sblRender=renderList; window.__sblBell=bell; window.__sblTest={students:students, render:renderList, bell:bell, left:function(){return leftLog;}, banned:function(){return banned;}, kick:doKick, askKick:askKick, unban:unban}; }catch(e){}
   setInterval(function(){ try{ if(live) renderList(); }catch(e){} }, 20000);
   /* b49: عدّاد مستوى الصوت لكل طالب — تحديث خفيف كل 250 مللي بدون إعادة رسم القايمة */
   setInterval(function(){
@@ -15893,7 +15990,9 @@ function startTeacher(opts){
     var closing=Object.keys(students).map(function(id){return students[id];});
     closing.forEach(function(st){ dropStudent(st,false); });
     setTimeout(function(){closing.forEach(function(st){try{st.sig.close();}catch(e){}});},350);
-    previous.clear(); renderList();
+    previous.clear();
+    try{ localStorage.removeItem(banStoreKey()); }catch(e){}   /* b60-kick */
+    banned=Object.create(null); hideKick(); renderList();
     sblMirrors.splice(0).forEach(function(p){try{p.destroy();}catch(e){}});
     if(mic){mic.getTracks().forEach(function(t){t.stop();});mic=null;}
     ov.classList.remove('live');
@@ -16109,6 +16208,7 @@ function startTeacher(opts){
         }catch(e){}
         if(!teacherMic) mic.getAudioTracks().forEach(function(track){track.enabled=false;});
         code=String(1000+Math.floor(Math.random()*9000));
+        loadBans();   /* b60-kick: حظر الطلبة بيفضل لو المدرس عمل تحديث للصفحة */
         tryStart(code,0);
       });
     }).catch(function(){if(token===startSeq&&!ended) startupFailed('مفيش اتصال');});
@@ -16311,7 +16411,7 @@ function startStudent(opts){
     return out;
   }
   function sblStuCfg(h){ return {debug:0,host:h,port:443,path:'/',secure:true,key:'sabbora',config:PEER_CFG.config}; }
-  var attemptToken=0, retryTimer=null, joined=false, sessionClosed=false, joining=false;
+  var attemptToken=0, retryTimer=null, joined=false, sessionClosed=false, joining=false, kickedOut=false;
   var sid=(function(){try{var v=sessionStorage.getItem('sbl_sid');if(v&&/^[0-9a-f]{32}$/.test(v))return v;}catch(e){}var nn=Array.from(crypto.getRandomValues(new Uint8Array(16)),function(x){return x.toString(16).padStart(2,'0');}).join('');try{sessionStorage.setItem('sbl_sid',nn);}catch(e){}return nn;})();
   var iceQueue=[], mediaDisconnectTimer=null, keySeq=0, resetAtKey=false, firstTalkAfterReconnect=false;
   window.__stu={get pc(){return pc;},get conn(){return conn;},get mic(){return micTrack;}};
@@ -16428,6 +16528,15 @@ function startStudent(opts){
       sessionClosed=true; ++attemptToken; clearTimeout(retryTimer); clearTransport();
       $('s-conn').textContent='الجلسة اتقفلت'; $('s-conn').className='sbl-pill bad'; setTalk(false);
       if(mic) mic.getTracks().forEach(function(track){track.stop();});
+    }
+    else if(d.t==='kicked'){
+      /* b60-kick: المدرس طردني — قفل كل حاجة واعرض شاشة الإخراج، ومفيش أي إعادة محاولة */
+      if(kickedOut) return;
+      kickedOut=true; sessionClosed=true; ++attemptToken; clearTimeout(retryTimer);
+      try{ clearTransport(); }catch(e){}
+      try{ setTalk(false); }catch(e){}
+      if(mic) try{ mic.getTracks().forEach(function(track){try{track.stop();}catch(e){}}); }catch(e){}
+      showKicked();
     }
     else if(d.t==='sdp'){ window.__gotSdp=(window.__gotSdp||0)+1; onOffer(d.sdp,recover); }
     else if(d.t==='ice'&&d.c){
@@ -16553,6 +16662,21 @@ function startStudent(opts){
     sig({t:'st-end', s:{id:s.id, ar:s.ar, color:s.color, w:s.w, wf:s.wf, pts:q}});
   });
 
+  /* b60-kick: شاشة الطالب المطرود */
+  function showKicked(){
+    try{ var _j=$('s-join'); if(_j) _j.style.display='none'; }catch(e){}
+    var old=document.getElementById('s-kicked'); if(old&&old.parentNode) old.parentNode.removeChild(old);
+    var d=document.createElement('div');
+    d.id='s-kicked'; d.setAttribute('role','alert');
+    d.style.cssText="position:fixed;inset:0;z-index:2147483600;background:#0b1729;color:#fff;display:flex;align-items:center;justify-content:center;padding:22px;direction:rtl;text-align:center;font-family:'Noto Kufi Arabic',system-ui,Tahoma,sans-serif";
+    d.innerHTML='<div style="max-width:420px">'
+      +'<div style="font-size:58px;line-height:1">🚫</div>'
+      +'<h2 style="margin:16px 0 10px;font-size:23px;font-weight:800">تم إخراجك من الحصة</h2>'
+      +'<p style="margin:0;font-size:15px;line-height:1.9;color:#c7d5e8">المدرس خرّجك من الحصة. مش هتقدر ترجع للحصة دي.</p>'
+      +'<p style="margin:16px 0 0;font-size:12.5px;line-height:1.8;color:#8ba0bb">لو ده حصل بالغلط، كلّم المدرس.</p>'
+      +'</div>';
+    document.body.appendChild(d);
+  }
   $('s-go').onclick=join;
   $('s-nm-in').addEventListener('keydown',function(e){ if(e.key==='Enter') join(); });
   fit(); setPerm(false); setTalk(false);
