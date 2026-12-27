@@ -15593,7 +15593,7 @@ function startTeacher(opts){
     ids.forEach(paintT2S);
     Array.prototype.forEach.call($('sbl-list').querySelectorAll('[data-w]'),function(b){ b.onclick=function(){ setWrite(b.getAttribute('data-w'), !students[b.getAttribute('data-w')].write); }; });
     Array.prototype.forEach.call($('sbl-list').querySelectorAll('[data-t]'),function(b){ b.onclick=function(){ setTalk(b.getAttribute('data-t'), !students[b.getAttribute('data-t')].talk); }; });
-    Array.prototype.forEach.call($('sbl-list').querySelectorAll('[data-c]'),function(b){ b.onclick=function(){ var id=b.getAttribute('data-c'); var st=students[id]; if(opts.onClearStudent) try{ opts.onClearStudent(st?st.name:null); }catch(e){} toast('اتمسحت كتابة '+(st?st.name:'الطالب')); }; });
+    Array.prototype.forEach.call($('sbl-list').querySelectorAll('[data-c]'),function(b){ b.onclick=function(){ var id=b.getAttribute('data-c'); var st=students[id]; if(opts.onClearStudent) try{ opts.onClearStudent(st?st.name:null); }catch(e){} try{ bcast({t:'clear-mine', name:st?st.name:''}, id); }catch(e){} /* b61 */ toast('اتمسحت كتابة '+(st?st.name:'الطالب')); }; });
   }
 
   function sig(st,msg){ if(st.sig && st.sig.open){ try{ st.sig.send(msg); }catch(e){} } else if(st.outbox){ st.outbox.push(msg); } }
@@ -15704,7 +15704,11 @@ function startTeacher(opts){
         if(onStudentStroke) try{ onStudentStroke(d.s); }catch(e){}
       }
       else if(d.t==='clear-mine'){ try{ if(opts.onClearStudent) opts.onClearStudent(st.name); }catch(e){} try{ bcast({t:'clear-mine', name:st.name}, st.sig.peer); }catch(e){} }
-      else if(d.t==='erase-mine'){ try{ if(onEraseStudent) onEraseStudent(st.name, d.ids||[]); }catch(e){} }
+      else if(d.t==='erase-mine'){
+        try{ if(onEraseStudent) onEraseStudent(st.name, d.ids||[]); }catch(e){}
+        try{ bcast({t:'erase-student', name:st.name, ids:d.ids||[]}, st.sig.peer); }catch(e){}   /* b61: المسح يوصل لباقي الطلبة */
+        try{ toast((st.name||'طالب')+' مسح خط من كتابته'); }catch(e){}
+      }
       else if(d.t==='chat'){
         var msg={t:'chat', from:st.name||'طالب', role:'stu', text:String(d.text||'').slice(0,500)};
         chatLog.push(msg); paintChat(); bcast(msg);
@@ -15849,7 +15853,7 @@ function startTeacher(opts){
     this.textContent='🎙️ المايك مقفول للكل'; this.className='sbl-btn s d';
     toast('مايكات كل الطلبة اتقفلت');
   };
-  $('sbl-clearall').onclick=function(){ if(opts.onClearStudent) try{ opts.onClearStudent(null); }catch(e){} toast('اتمسحت كتابة كل الطلبة'); };
+  $('sbl-clearall').onclick=function(){ if(opts.onClearStudent) try{ opts.onClearStudent(null); }catch(e){} try{ bcast({t:'clr-all'}); }catch(e){} /* b61 */ toast('اتمسحت كتابة كل الطلبة'); };
   $('sbl-unmuteall').onclick=function(){
     allMuted=false;
     var b2=$('sbl-muteall'); if(b2){ b2.textContent='🎙️ كتم الكل'; b2.className='sbl-btn s'; }
@@ -16652,6 +16656,9 @@ window.SabboraLive={startTeacher:startTeacher, startStudent:startStudent, setStu
       octx.stroke();
       if(s.name){ octx.font=(12*dpr)+'px system-ui'; octx.fillStyle='rgba(18,35,61,.55)';
         octx.fillText(s.name, fm[fm.length-1][0]+6*dpr, fm[fm.length-1][1]-6*dpr); }
+      /* b61: خزّن الخط كامل عشان يتمسح بالـid ويترسم تاني بعد أي مسح */
+      var _dup=false; for(var _q=0;_q<ovStrokes.length;_q++){ if(ovStrokes[_q] && ovStrokes[_q].id===s.id){ _dup=true; break; } }
+      if(!_dup){ ovStrokes.push({id:s.id, name:s.name||'', ar:s.ar, color:s.color, w:s.w, pts:pts.slice()}); if(ovStrokes.length>3000) ovStrokes.shift(); }
       return;
     }
     var st = sblPaths[s.id];
@@ -18197,7 +18204,7 @@ function stuCursorDraw(m){
 window.__sabShare={startMonitor:startMonitor,stop:stopShare,mode:function(){return CURMODE;},on:function(){return !!CUR;},add:registerSender,remove:unregisterSender,sync:studentShareState,setLive:setLive,studentData:studentData,stuVideo:stuVideo,resetStudent:resetStudent};
 })();
 </script>
-<div id="sabbuild" style="position:fixed;left:52px;top:5px;z-index:2147483647;font:11px/1.2 system-ui,sans-serif;color:#888;background:rgba(255,255,255,.75);padding:1px 5px;border-radius:4px;pointer-events:none">نسخة b34</div><script id="sblcam-teacher">
+<div id="sabbuild" style="position:fixed;left:52px;top:5px;z-index:2147483647;font:11px/1.2 system-ui,sans-serif;color:#888;background:rgba(255,255,255,.75);padding:1px 5px;border-radius:4px;pointer-events:none">نسخة b61</div><script id="sblcam-teacher">
 /* ===== sblcam teacher: teacher camera out, student cameras in, student screen relay ===== */
 (function(){
 if(window.__SBLCAM_T) return; window.__SBLCAM_T=1;
