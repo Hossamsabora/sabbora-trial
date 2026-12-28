@@ -18328,7 +18328,7 @@ function stuCursorDraw(m){
 window.__sabShare={startMonitor:startMonitor,stop:stopShare,mode:function(){return CURMODE;},on:function(){return !!CUR;},add:registerSender,remove:unregisterSender,sync:studentShareState,setLive:setLive,studentData:studentData,stuVideo:stuVideo,resetStudent:resetStudent};
 })();
 </script>
-<div id="sabbuild" style="position:fixed;left:52px;top:5px;z-index:2147483647;font:11px/1.2 system-ui,sans-serif;color:#888;background:rgba(255,255,255,.75);padding:1px 5px;border-radius:4px;pointer-events:none">نسخة b61</div><script id="sblcam-teacher">
+<div id="sabbuild" style="position:fixed;left:52px;top:5px;z-index:2147483647;font:11px/1.2 system-ui,sans-serif;color:#888;background:rgba(255,255,255,.75);padding:1px 5px;border-radius:4px;pointer-events:none">نسخة b62</div><script id="sblcam-teacher">
 /* ===== sblcam teacher: teacher camera out, student cameras in, student screen relay ===== */
 (function(){
 if(window.__SBLCAM_T) return; window.__SBLCAM_T=1;
@@ -20211,10 +20211,26 @@ html.sab-touch #sabsheet{padding-bottom:110px !important;box-sizing:border-box !
     var f=document.getElementById('frm');
     if(f){ try{ f.focus(); f.click(); }catch(x){} }
   }
+  /* b62: قائمة الإطارات (#top .dd[data-k=frame]) جواها <select id="frm"> — ده مصدر كل الإطارات
+     (الاختيار، «إطاري»، التطبيق على الصفحة، والحفظ). b61 كانت بتشيل القائمة نفسها كل 600ms
+     بدل ما تشيل أي نسخة مكررة، فكل مسار الإطارات مات. دلوقتي القائمة الأصلية بتفضل في الصفحة
+     دايمًا: مخفية لو زرار «🖼 إطار» (#b8frame) ظاهر، وظاهرة لو الزرار ده مخفي (شاشة تاتش)،
+     وأي نسخة زيادة بتتشال زي الأول. */
   function dropDupFrame(){
     try{
-      var dd=document.querySelector('#top .dd[data-k="frame"]');
-      if(dd && dd.parentNode) dd.parentNode.removeChild(dd);
+      var all=document.querySelectorAll('#top .dd[data-k="frame"]');
+      var b8=document.getElementById('b8frame');
+      var b8shown=false;
+      try{b8shown=!!(b8&&getComputedStyle(b8).display!=='none'&&b8.getBoundingClientRect().width>2)}catch(e){}
+      for(var i=0;i<all.length;i++){
+        var dd=all[i];
+        if(dd.querySelector('#frm')){
+          if(b8shown){dd.__b62hid=1;dd.style.setProperty('display','none','important')}
+          else if(dd.__b62hid){dd.__b62hid=0;dd.style.removeProperty('display')}
+        }else if(dd.parentNode){
+          dd.parentNode.removeChild(dd);
+        }
+      }
     }catch(e){}
   }
   /* الموبايل: صف «مجسمات جاهزة» يفتح معمل المجسمات الحقيقي (#labb) بدل اللوحة الصغيرة،
