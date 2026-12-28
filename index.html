@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><script>/*SABTOUCH*/window.__sabTouch=function(){try{return (navigator.maxTouchPoints>0)||matchMedia('(pointer:coarse)').matches}catch(e){return false}};window.__sabFabs=function(){if(!window.__sabTouch())return;var ids=['eyebtn','m352pdfb','sablive-fab','b8frame'],els=[];ids.forEach(function(id){var e=document.getElementById(id);if(!e)return;var cs=getComputedStyle(e),r=e.getBoundingClientRect();if(cs.display==='none'||cs.visibility==='hidden'||r.width<8||r.height<8)return;els.push(e)});if(els.length<2)return;var h=0;els.forEach(function(e){var r=e.getBoundingClientRect();if(r.height>h)h=r.height});var pitch=Math.round(Math.max(44,h+6)),top=8;els.forEach(function(e){try{e.style.setProperty('position','fixed','important');e.style.setProperty('left','8px','important');e.style.setProperty('right','auto','important');e.style.setProperty('top',top+'px','important');e.style.setProperty('bottom','auto','important');e.style.setProperty('margin','0','important');e.style.setProperty('z-index','2147482600','important')}catch(x){}top+=pitch});};try{document.documentElement.className+=(window.__sabTouch()?' sab-touch':'')}catch(e){}window.__sabObs=new WeakSet();window.__sabHideFabs=function(){if(!window.__sabTouch())return;['sablive-fab','sabbora-fab','b8frame','eyebtn','m352pdfb','m352pdff','sabown','b8col','penstrip'].forEach(function(id){var e=document.getElementById(id);if(!e)return;try{if(getComputedStyle(e).display!=='none')e.style.setProperty('display','none','important')}catch(x){}try{if(!window.__sabObs.has(e)){window.__sabObs.add(e);new MutationObserver(function(){try{if(e.style.display!=='none')e.style.setProperty('display','none','important')}catch(x){}}).observe(e,{attributes:true,attributeFilter:['style','class']});}}catch(x){}});};try{addEventListener('DOMContentLoaded',window.__sabHideFabs);}catch(e){}try{setInterval(function(){window.__sabHideFabs();window.__sabFabs()},200);[80,400,1200,2500,4000].forEach(function(ms){setTimeout(window.__sabHideFabs,ms)});}catch(e){}</script><script>/*SABPEN*/(function(){try{
+<head><script id="buildtag">/* the one place a build number lives: change this line per build */
+var BUILD_TAG='b71';window.BUILD_TAG=BUILD_TAG;</script><script>/*SABTOUCH*/window.__sabTouch=function(){try{return (navigator.maxTouchPoints>0)||matchMedia('(pointer:coarse)').matches}catch(e){return false}};window.__sabFabs=function(){if(!window.__sabTouch())return;var ids=['eyebtn','m352pdfb','sablive-fab','b8frame'],els=[];ids.forEach(function(id){var e=document.getElementById(id);if(!e)return;var cs=getComputedStyle(e),r=e.getBoundingClientRect();if(cs.display==='none'||cs.visibility==='hidden'||r.width<8||r.height<8)return;els.push(e)});if(els.length<2)return;var h=0;els.forEach(function(e){var r=e.getBoundingClientRect();if(r.height>h)h=r.height});var pitch=Math.round(Math.max(44,h+6)),top=8;els.forEach(function(e){try{e.style.setProperty('position','fixed','important');e.style.setProperty('left','8px','important');e.style.setProperty('right','auto','important');e.style.setProperty('top',top+'px','important');e.style.setProperty('bottom','auto','important');e.style.setProperty('margin','0','important');e.style.setProperty('z-index','2147482600','important')}catch(x){}top+=pitch});};try{document.documentElement.className+=(window.__sabTouch()?' sab-touch':'')}catch(e){}window.__sabObs=new WeakSet();window.__sabHideFabs=function(){if(!window.__sabTouch())return;['sablive-fab','sabbora-fab','b8frame','eyebtn','m352pdfb','m352pdff','sabown','b8col','penstrip'].forEach(function(id){var e=document.getElementById(id);if(!e)return;try{if(getComputedStyle(e).display!=='none')e.style.setProperty('display','none','important')}catch(x){}try{if(!window.__sabObs.has(e)){window.__sabObs.add(e);new MutationObserver(function(){try{if(e.style.display!=='none')e.style.setProperty('display','none','important')}catch(x){}}).observe(e,{attributes:true,attributeFilter:['style','class']});}}catch(x){}});};try{addEventListener('DOMContentLoaded',window.__sabHideFabs);}catch(e){}try{setInterval(function(){window.__sabHideFabs();window.__sabFabs()},200);[80,400,1200,2500,4000].forEach(function(ms){setTimeout(window.__sabHideFabs,ms)});}catch(e){}</script><script>/*SABPEN*/(function(){try{
 var oSI=window.setInterval, pend=[];
 window.__sabPEN=0;
 window.setInterval=function(fn,ms){
@@ -282,7 +283,7 @@ function tr1(f){
  if(ok&&!AL.test(out.join('').replace(/[^\u0600-\u06FF]/g,'')))return f.replace(k,out.join(''));
  if(ok)return f.replace(k,out.join(''));
  window.__miss[k]=1;return f}
-function tr(s){if(!s||!AL.test(s))return s;var dm=/^(\d+)\s*ث$/.exec(s.trim());if(dm)return dm[1]+' s';var o=s.replace(RE,tr1);if(o===s&&s.length<=90)o=tr2(s);return o}
+function tr(s){if(!s||!AL.test(s))return s;if(/^\s*إصدار/.test(s))return s;var dm=/^(\d+)\s*ث$/.exec(s.trim());if(dm)return dm[1]+' s';var o=s.replace(RE,tr1);if(o===s&&s.length<=90)o=tr2(s);return o}
 window.__tr=tr;
 function node(n){
  if(n.nodeType==3){var v=n.nodeValue;if(AL.test(v)){var t=tr(v);if(t!==v)n.nodeValue=t}return}
@@ -18279,6 +18280,9 @@ if(en){
   window.addEventListener('resize',function(){fitBar();setTimeout(fitBar,250)});
   try{var __topEl=document.getElementById('top'); if(__topEl){ new MutationObserver(function(){fitBar()}).observe(__topEl,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['style','class']}); } }catch(e){}
   [600,1500,3000,5000].forEach(function(t){setTimeout(fitBar,t)});
+  /* English only: the board keeps re-writing bar labels after load, so re-fit while it settles.
+     Arabic never reaches this branch. */
+  setInterval(fitBar,1500);
 }
 })();
 </script>
@@ -18308,12 +18312,65 @@ try{
   }
 }catch(e){}
 function bar(){return document.getElementById('top')}
+function rtlNow(){return document.documentElement.dir==='rtl'}
 function maxScroll(t){return Math.max(0,t.scrollWidth-t.clientWidth)}
-function pos(t){var m=maxScroll(t); if(document.documentElement.dir==='rtl')return Math.max(0,-t.scrollLeft); return Math.max(0,t.scrollLeft)}
+function pos(t){return Math.max(0, rtlNow()? -t.scrollLeft : t.scrollLeft)}
+function setP(t,p){try{t.scrollLeft = rtlNow()? -p : p}catch(e){}}
+/* S is the bar's logical offset from its start, kept by us because the board rebuilds the bar
+   all the time (its own scripts add and remove items) and every rebuild drops scrollLeft to 0.
+   Only the teacher's own drag and an arrow press move S, so a rebuild gets undone instead of
+   taking their place away. */
+var S=-1, DRAG=0, MAXS=0, SHORTN=0;
+function stepOf(t){return Math.max(140,Math.round(t.clientWidth*0.8))}
+function thrOf(t){return Math.max(24,Math.round(stepOf(t)*0.25))}
+function bindDoc(){
+  if(window.__sabScrB)return; window.__sabScrB=1;
+  ['pointerdown','touchstart','mousedown'].forEach(function(ev){
+    document.addEventListener(ev,function(e){
+      try{ if(e.target&&e.target.closest&&e.target.closest('#top')){DRAG=Date.now()+1500} }catch(x){}
+    },{passive:true,capture:true});
+  });
+  document.addEventListener('scroll',function(e){
+    var t=e.target;
+    if(!t||t.id!=='top')return;
+    var p=pos(t), m=maxScroll(t);
+    if(Date.now()<DRAG){ S=p; }
+    else if(S>=8&&m>=S-8&&Math.abs(p-S)>10){ setP(t,S); }
+    arrow();
+  },{passive:true,capture:true});
+}
+/* the board's own manager rebuilds the bar row every few hundred ms and throws the scroll
+   position away without even firing a scroll event. After a press (or a drag) re-apply the
+   teacher's position for about a second, so the step they asked for actually stays. */
+var HOLDN=0;
+function hold(){
+  var n=0;
+  (function step(){
+    var p=S;
+    var t=bar(); if(!t||n++>8||Date.now()<DRAG||p<0)return;
+    var m=maxScroll(t);
+    if(m>=p-8&&Math.abs(pos(t)-Math.min(p,m))>10){ setP(t,Math.min(p,m)); }
+    setTimeout(step,150);
+  })();
+}
+function obsTop(t){
+  if(!t||t.__sabObs)return; t.__sabObs=1;
+  try{
+    new MutationObserver(function(){
+      /* the board rebuilds the bar row; put the teacher's place back, without measuring
+         anything until they have actually moved the bar */
+      if(S<=8)return;
+      var t2=bar(); if(!t2)return;
+      var m2=maxScroll(t2), want=Math.min(S,m2);
+      if(m2>=S-8&&Math.abs(pos(t2)-want)>10)setP(t2,want);
+    }).observe(t,{childList:true,subtree:true});
+  }catch(e){}
+}
 function arrow(){
   var t=bar(); if(!t)return;
+  bindDoc(); obsTop(t);
   try{ t.style.__sabTop=1; }catch(e){}
-  var over=t.scrollWidth>t.clientWidth+2;
+  var m=maxScroll(t), over=m>2;
   window.__sabBarScrollOn=!!over;
   if(over!==t.classList.contains('sabscroll'))t.classList.toggle('sabscroll',over);
   if(over){
@@ -18326,35 +18383,50 @@ function arrow(){
       }
     }catch(e){}
   }
-
   var a=document.getElementById('sabbararrow');
-  if(!over){ if(a)a.remove(); return; }
-  var m=maxScroll(t), p=pos(t);
-  var more=p<m-2;
+  if(!over){ if(a)a.remove(); S=-1; return; }
+  if(S<0)S=pos(t);
+  if(m>MAXS)MAXS=m;
+  var thr=thrOf(t), more=S<(MAXS-thr);
   if(!a){
     a=document.createElement('button'); a.id='sabbararrow'; a.type='button'; a.setAttribute('aria-label','Scroll the toolbar');
     a.addEventListener('click',function(e){
       e.preventDefault(); e.stopPropagation();
-      var t2=bar(); var m2=maxScroll(t2), p2=pos(t2);
-      var step=Math.max(140,Math.round(t2.clientWidth*0.8));
-      var go=Math.min(step,Math.max(0,m2-p2));
-      var d=(document.documentElement.dir==='rtl')?-go:go;
-      try{t2.scrollBy({left:d,behavior:'auto'})}catch(x){t2.scrollLeft+=d}
-      setTimeout(arrow,30);
+      var t2=bar(); if(!t2)return;
+      var m2=maxScroll(t2), step2=stepOf(t2), thr2=thrOf(t2);
+      if(m2>MAXS)MAXS=m2;
+      if(S<0)S=pos(t2);
+      /* one full step, in the direction the glyph shows. The direction comes from the largest
+         row the bar has shown (MAXS), not from the momentary width, because the board's own
+         manager keeps rebuilding the row and its width jumps around. */
+      if(m2<50){ hold(); return; }                 /* the row is mid-rebuild: do not bank a position */
+      /* MAXS is the largest row seen; if the row is now genuinely shorter (twice in a row),
+         let MAXS follow it down so "is there more ahead" stays honest */
+      if(m2<MAXS-40){ SHORTN++; if(SHORTN>=2){ MAXS=m2; SHORTN=0; } } else SHORTN=0;
+      S = (S<(MAXS-thr2)) ? (S+step2) : Math.max(0, S-step2);
+      setP(t2,Math.min(S,m2));
+      if(m2<MAXS-40)S=pos(t2);                     /* momentarily short row: stay where it really is */
+      hold();
+      setTimeout(function(){
+        var t3=bar(); if(!t3)return;
+        var m3=maxScroll(t3), want=Math.min(S,m3);
+        if(m3>=S-8&&Math.abs(pos(t3)-want)>10)setP(t3,want);
+        arrow();
+      },40);
     },true);
     document.body.appendChild(a);
   }
-  var r=t.getBoundingClientRect();
-  var rtl=(document.documentElement.dir==='rtl');
+  var r=t.getBoundingClientRect(), rtl=rtlNow();
   a.textContent=(more?(rtl?'\u2039':'\u203A'):(rtl?'\u203A':'\u2039'));
-  var x = more ? (rtl? Math.max(4,r.left+4) : Math.min(innerWidth-36,r.right-36)) : (rtl? Math.min(innerWidth-36,r.right-36) : Math.max(4,r.left+4));
+  /* pinned to one edge per language so repeated presses land on it */
+  var x = rtl ? Math.max(4,r.left+4) : Math.min(innerWidth-36, r.right-36);
   a.style.left=x+'px'; a.style.top=Math.max(4,r.top-44)+'px'; a.style.display='flex';
 }
+setInterval(arrow,5000);
 [0,250,800,1800,3500,7000].forEach(function(t){setTimeout(arrow,t)});
-window.addEventListener('resize',function(){setTimeout(arrow,150)});
-window.addEventListener('orientationchange',function(){setTimeout(arrow,350)});
+window.addEventListener('resize',function(){MAXS=0;setTimeout(arrow,150)});
+window.addEventListener('orientationchange',function(){MAXS=0;setTimeout(arrow,350)});
 try{var __bt=bar(); if(__bt){
-  __bt.addEventListener('scroll',function(){arrow()},{passive:true});
   new MutationObserver(function(){clearTimeout(window.__sabArrT);window.__sabArrT=setTimeout(arrow,200)}).observe(__bt,{childList:true,subtree:false});
 }}catch(e){}
 document.addEventListener('click',function(e){try{if(e.target&&e.target.closest&&e.target.closest('#top .dd[data-k=more]'))setTimeout(arrow,120)}catch(x){}},true);
@@ -18666,7 +18738,7 @@ function stuCursorDraw(m){
 window.__sabShare={startMonitor:startMonitor,stop:stopShare,mode:function(){return CURMODE;},on:function(){return !!CUR;},add:registerSender,remove:unregisterSender,sync:studentShareState,setLive:setLive,studentData:studentData,stuVideo:stuVideo,resetStudent:resetStudent};
 })();
 </script>
-<div id="sabbuild" style="position:fixed;left:52px;top:5px;z-index:2147483647;font:11px/1.2 system-ui,sans-serif;color:#888;background:rgba(255,255,255,.75);padding:1px 5px;border-radius:4px;pointer-events:none">نسخة b69</div><script id="sblcam-teacher">
+<div id="sabbuild" style="position:fixed;left:52px;top:5px;z-index:2147483647;font:11px/1.2 system-ui,sans-serif;color:#888;background:rgba(255,255,255,.75);padding:1px 5px;border-radius:4px;pointer-events:none">نسخة</div><script id="sabbuildtext">(function(){try{var d=document.getElementById('sabbuild');if(d&&window.BUILD_TAG)d.textContent='نسخة '+window.BUILD_TAG}catch(e){}})();</script><script id="sblcam-teacher">
 /* ===== sblcam teacher: teacher camera out, student cameras in, student screen relay ===== */
 (function(){
 if(window.__SBLCAM_T) return; window.__SBLCAM_T=1;
