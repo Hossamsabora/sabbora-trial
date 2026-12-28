@@ -44,11 +44,20 @@ if (chip && !/^b[0-9]+$/.test(chip)) fail('bad chip version: ' + chip);
 
 let out = board;
 
-// 1) the trial chip carries the build number of the board it was made from
+// 1) the trial chip carries the build number of the board it was made from.
+//    Older boards print the chip as static text inside #sabbuild; from b71 the
+//    board keeps one build number in <script id="buildtag"> (BUILD_TAG) and the
+//    chip reads it at runtime, so that value is what gets rewritten there.
 if (chip) {
-  const chipRe = /(id="sabbuild"[^>]*>نسخة )[^<]*(<\/div>)/;
-  if (!chipRe.test(out)) fail('could not find the chip text');
-  out = out.replace(chipRe, '$1' + chip + '$2');
+  const staticRe = /(id="sabbuild"[^>]*>نسخة )[^<]*(<\/div>)/;
+  const tagRe = /(<script id="buildtag">[\s\S]{0,400}?var BUILD_TAG=')([^']*)(';)/;
+  if (staticRe.test(out)) {
+    out = out.replace(staticRe, '$1' + chip + '$2');
+  } else if (tagRe.test(out)) {
+    out = out.replace(tagRe, '$1' + chip + '$3');
+  } else {
+    fail('could not find the chip text');
+  }
 }
 
 // 2) the trial wrapper goes in before the closing body tag
