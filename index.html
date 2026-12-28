@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
+<!-- auto-publish check: this comment only proves the board change reaches the trial page -->
 <head><script>/*SABTOUCH*/window.__sabTouch=function(){try{return (navigator.maxTouchPoints>0)||matchMedia('(pointer:coarse)').matches}catch(e){return false}};window.__sabFabs=function(){if(!window.__sabTouch())return;var ids=['eyebtn','m352pdfb','sablive-fab','b8frame'],els=[];ids.forEach(function(id){var e=document.getElementById(id);if(!e)return;var cs=getComputedStyle(e),r=e.getBoundingClientRect();if(cs.display==='none'||cs.visibility==='hidden'||r.width<8||r.height<8)return;els.push(e)});if(els.length<2)return;var h=0;els.forEach(function(e){var r=e.getBoundingClientRect();if(r.height>h)h=r.height});var pitch=Math.round(Math.max(44,h+6)),top=8;els.forEach(function(e){try{e.style.setProperty('position','fixed','important');e.style.setProperty('left','8px','important');e.style.setProperty('right','auto','important');e.style.setProperty('top',top+'px','important');e.style.setProperty('bottom','auto','important');e.style.setProperty('margin','0','important');e.style.setProperty('z-index','2147482600','important')}catch(x){}top+=pitch});};try{document.documentElement.className+=(window.__sabTouch()?' sab-touch':'')}catch(e){}window.__sabObs=new WeakSet();window.__sabHideFabs=function(){if(!window.__sabTouch())return;['sablive-fab','sabbora-fab','b8frame','eyebtn','m352pdfb','m352pdff','sabown','b8col','penstrip'].forEach(function(id){var e=document.getElementById(id);if(!e)return;try{if(getComputedStyle(e).display!=='none')e.style.setProperty('display','none','important')}catch(x){}try{if(!window.__sabObs.has(e)){window.__sabObs.add(e);new MutationObserver(function(){try{if(e.style.display!=='none')e.style.setProperty('display','none','important')}catch(x){}}).observe(e,{attributes:true,attributeFilter:['style','class']});}}catch(x){}});};try{addEventListener('DOMContentLoaded',window.__sabHideFabs);}catch(e){}try{setInterval(function(){window.__sabHideFabs();window.__sabFabs()},200);[80,400,1200,2500,4000].forEach(function(ms){setTimeout(window.__sabHideFabs,ms)});}catch(e){}</script><script>/*SABPEN*/(function(){try{
 var oSI=window.setInterval, pend=[];
 window.__sabPEN=0;
@@ -15754,7 +15755,7 @@ function startTeacher(opts){
       else if(d.t==='clear-mine'){ try{ if(opts.onClearStudent) opts.onClearStudent(st.name); }catch(e){} try{ bcast({t:'clear-mine', name:st.name}, st.sig.peer); }catch(e){} }
       else if(d.t==='erase-mine'){
         try{ if(onEraseStudent) onEraseStudent(st.name, d.ids||[]); }catch(e){}
-        try{ bcast({t:'erase-student', name:st.name, ids:d.ids||[]}, st.sig.peer); }catch(e){}   /* b61 */
+        try{ bcast({t:'erase-student', name:st.name, ids:d.ids||[]}, st.sig.peer); }catch(e){}   /* b61: المسح يوصل لباقي الطلبة */
         try{ toast((st.name||'طالب')+' مسح خط من كتابته'); }catch(e){}
       }
       else if(d.t==='chat'){
@@ -16757,7 +16758,7 @@ window.SabboraLive={startTeacher:startTeacher, startStudent:startStudent, setStu
       window.__sabOvTest={
         paint:function(st,kind){ paintStudentStroke(st, kind||'stroke'); },
         count:function(){ return ovStrokes.length; },
-        list:function(){ return ovStrokes.map(function(x){ return {id:x.id,name:x.name||''}; }); },
+        list:function(){ return ovStrokes.map(function(x){ return {id:x.id,name:x.name||'',color:x.color||''}; }); },
         ink:function(){ if(!octx) return -1; var d=octx.getImageData(0,0,OV.width,OV.height).data; var n=0; for(var i=0;i<d.length;i+=4){ if(d[i+3]>10) n++; } return n; }
       };
     }
@@ -20234,14 +20235,14 @@ html.sab-touch #sabsheet{padding-bottom:110px !important;box-sizing:border-box !
     }catch(e){}
   }
   /* الموبايل: صف «مجسمات جاهزة» يفتح معمل المجسمات الحقيقي (#labb) بدل اللوحة الصغيرة،
-     وصف «مكتبة الأشكال» يتشال (المستخدم مش عايزها — عايز المجسمات المرسومة). */
+     وصف «مكتبة الأشكال» يتشال (حسام مش عايزها — عايز المجسمات المرسومة). */
   function fixSheetRows(){
     if(!isTouch()) return;
     var rows=document.getElementById('sabsheet-rows'); if(!rows) return;
     var list=[].slice.call(rows.children);
     for(var i=0;i<list.length;i++){
       var r=list[i], t=(r.textContent||'');
-      /* b51: رجّعنا صفّي «مكتبة الأشكال» و«مجسمات جاهزة» زي b29 — المستخدم طلبهم */
+      /* b51: رجّعنا صفّي «مكتبة الأشكال» و«مجسمات جاهزة» زي b29 — حسام طلبهم */
     }
     if(!document.getElementById('b49-3drow')){
       var d=document.createElement('div'); d.id='b49-3drow'; d.className='row top6'; d.setAttribute('data-b49','1');
