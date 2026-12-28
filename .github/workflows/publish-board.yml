@@ -1,0 +1,57 @@
+name: Publish board to the trial page
+
+# Keeps https://hossamsabora.github.io/sabbora-trial/ on the current board
+# without anyone pushing by hand: it pulls the board from the sabbora repo,
+# wraps it as the trial build, and commits index.html here when it changed.
+#
+# It only ever writes index.html in THIS repo. The student page lives in its own
+# repo (sabbora-student) and is never touched by this workflow.
+
+on:
+  workflow_dispatch:        # manual trigger: Actions -> Publish board -> Run workflow
+  schedule:
+    - cron: '*/15 * * * *'  # every 15 minutes
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-board
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the trial repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Fetch the current board
+        run: |
+          set -euo pipefail
+          BASE=https://raw.githubusercontent.com/Hossamsabora/sabbora/main/board
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/board.html" "$BASE/sabbora-board.html"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/VERSION" "$BASE/VERSION"
+          echo "board bytes: $(wc -c < "$RUNNER_TEMP/board.html")"
+          echo "board version: $(cat "$RUNNER_TEMP/VERSION")"
+
+      - name: Build the trial page
+        run: |
+          set -euo pipefail
+          TRIAL_CHIP="$(cat "$RUNNER_TEMP/VERSION")" node tools/trial-wrap.js "$RUNNER_TEMP/board.html" "$RUNNER_TEMP/index.html"
+
+      - name: Commit when the board changed
+        run: |
+          set -euo pipefail
+          if cmp -s "$RUNNER_TEMP/index.html" index.html; then
+            echo "Trial page already on the current board - nothing to do."
+            exit 0
+          fi
+          cp "$RUNNER_TEMP/index.html" index.html
+          git config user.name "sabbora publisher"
+          git config user.email "actions@users.noreply.github.com"
+          git add index.html
+          git commit -m "Publish board $(cat "$RUNNER_TEMP/VERSION") to the trial page (automated)"
+          git push

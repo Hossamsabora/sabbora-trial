@@ -1,0 +1,150 @@
+<style id="sabtrial72css">
+#sabtrial-badge{position:fixed;top:5px;left:50%;transform:translateX(-50%);z-index:2147483300;pointer-events:none;background:rgba(245,166,35,.95);color:#1b2a4a;
+ font:800 12px/1 Tahoma,'Segoe UI',Arial,sans-serif;padding:4px 11px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.28);
+ direction:rtl;letter-spacing:.2px;user-select:none;-webkit-user-select:none;opacity:.96;white-space:nowrap}
+#sabtrial-lock{position:fixed;inset:0;width:100%;height:100%;z-index:2147483647;
+ background:radial-gradient(circle at 50% 35%,#2c4380 0,#1e2a47 45%,#0f1830 100%);color:#fff;display:flex;flex-direction:column;
+ align-items:center;justify-content:center;text-align:center;padding:26px;box-sizing:border-box;
+ font-family:Tahoma,'Segoe UI',Arial,sans-serif;direction:rtl}
+#sabtrial-lock .lk1{font:900 30px/1.4 Tahoma,'Segoe UI',Arial,sans-serif;color:#f5a623;margin-bottom:12px}
+#sabtrial-lock .lk2{font:700 18px/1.7 Tahoma,'Segoe UI',Arial,sans-serif;color:#cfd8ef;max-width:540px}
+#sabtrial-lock .lk3{display:inline-block;font:900 30px/1.3 Tahoma,'Segoe UI',Arial,sans-serif;color:#fff;direction:ltr;
+ letter-spacing:2px;margin-top:18px;text-decoration:none;border:2px solid rgba(245,166,35,.45);border-radius:14px;padding:10px 20px}
+#sabtrial-lock .lk4{font:600 14px/1.7 Tahoma,'Segoe UI',Arial,sans-serif;color:#8fa0cc;margin-top:16px;max-width:520px}
+</style>
+<script id="sabtrial72">
+(function(){
+ "use strict";
+ try{ if(window.__sabTrial72) return; window.__sabTrial72=1; }catch(e){ return; }
+ var TTL=72*60*60*1000;              /* 72 ساعة بالظبط */
+ var TOL=5*60*1000;                  /* سماحية 5 دقايق لفرق ساعة الجهاز */
+ var K_ST='sabtr_st', K_LS='sabtr_ls', K_DEAD='sabtr_dead';
+ var HARD=1798643537000;        /* تاريخ انتهاء الرابط الثابت (مش من ساعة المستخدم) */
+ var PHONE='01000625312';
+ var locked=false, idb=null;
+
+ function cGet(n){ try{ var m=document.cookie.match(new RegExp('(?:^|;\\s*)'+n+'=([^;]*)')); return m?decodeURIComponent(m[1]):null; }catch(e){ return null; } }
+ function cSet(n,v){ try{ document.cookie=n+'='+encodeURIComponent(v)+';path=/;max-age=31536000;SameSite=Lax'; }catch(e){} }
+ function lGet(n){ try{ return localStorage.getItem(n); }catch(e){ return null; } }
+ function lSet(n,v){ try{ localStorage.setItem(n,v); }catch(e){} }
+ function num(v){ var n=parseInt(v,10); return (isFinite(n)&&n>0)?n:0; }
+
+ function idbOpen(cb){
+   var fired=false; function once(){ if(fired) return; fired=true; cb(); }
+   try{
+     var r=indexedDB.open('sabtrial72',1);
+     r.onupgradeneeded=function(){ try{ r.result.createObjectStore('kv'); }catch(e){} };
+     r.onsuccess=function(){ try{ idb=r.result; }catch(e){ idb=null; } once(); };
+     r.onerror=function(){ once(); };
+     r.onblocked=function(){ once(); };
+     setTimeout(once,1500);
+   }catch(e){ once(); }
+ }
+ function idbGet(k,cb){
+   if(!idb) return cb(null);
+   try{
+     var t=idb.transaction('kv','readonly').objectStore('kv').get(k);
+     t.onsuccess=function(){ cb(t.result==null?null:t.result); };
+     t.onerror=function(){ cb(null); };
+   }catch(e){ cb(null); }
+ }
+ function idbPut(k,v){
+   if(!idb) return;
+   try{ idb.transaction('kv','readwrite').objectStore('kv').put(v,k); }catch(e){}
+ }
+
+ /* يقرا الحالة من التلات أماكن وياخد الأقدم للبداية والأحدث لآخر مرة */
+ function gather(cb){
+   var sts=[num(lGet(K_ST)), num(cGet(K_ST))];
+   var lss=[num(lGet(K_LS)), num(cGet(K_LS))];
+   var deadSync=(lGet(K_DEAD)==='1')||(cGet(K_DEAD)==='1');
+   idbOpen(function(){
+     if(!idb){
+       return cb({start:sts.filter(Boolean).length?Math.min.apply(null,sts.filter(Boolean)):0,
+                  last:lss.filter(Boolean).length?Math.max.apply(null,lss.filter(Boolean)):0,
+                  dead:deadSync});
+     }
+     idbGet(K_ST,function(v1){ idbGet(K_LS,function(v2){ idbGet(K_DEAD,function(v3){
+       var all=sts.concat([num(v1)]).filter(function(x){ return x>0; });
+       var ls2=lss.concat([num(v2)]).filter(function(x){ return x>0; });
+       cb({ start: all.length?Math.min.apply(null,all):0,
+            last: ls2.length?Math.max.apply(null,ls2):0,
+            dead: deadSync||v3==='1' });
+     }); }); });
+   });
+ }
+
+ function persistStart(v){ lSet(K_ST,v); cSet(K_ST,v); idbPut(K_ST,v); }
+ function persistLast(v){ lSet(K_LS,v); cSet(K_LS,v); idbPut(K_LS,v); }
+ function persistDead(){ lSet(K_DEAD,'1'); cSet(K_DEAD,'1'); idbPut(K_DEAD,'1'); }
+
+ function showBadge(){
+   if(locked) return;
+   var b=document.getElementById('sabtrial-badge');
+   if(!b){
+     b=document.createElement('div'); b.id='sabtrial-badge'; b.textContent='نسخة تجريبية';
+     (document.body||document.documentElement).appendChild(b);
+   }
+   setInterval(function(){ try{ if(!locked&&!b.parentNode) (document.body||document.documentElement).appendChild(b); }catch(e){} },2000);
+ }
+
+ function paintLock(head,sub){
+   var d=document.getElementById('sabtrial-lock');
+   if(d) return d;
+   var b=document.getElementById('sabtrial-badge'); if(b&&b.parentNode) b.parentNode.removeChild(b);
+   d=document.createElement('div'); d.id='sabtrial-lock'; d.setAttribute('dir','rtl');
+   d.innerHTML='<div class="lk1">'+head+'</div>'
+     +'<div class="lk2">'+sub+'</div>'
+     +'<a class="lk3" href="tel:'+PHONE+'">'+PHONE+'</a>'
+     +'<div class="lk4">للاشتراك أو لطلب نسخة جديدة تواصل على الرقم أعلاه (واتساب).</div>';
+   (document.body||document.documentElement).appendChild(d);
+   try{ document.documentElement.style.overflow='hidden'; }catch(e){}
+   setInterval(function(){ try{ if(!d.parentNode) (document.body||document.documentElement).appendChild(d); }catch(e){} },1000);
+   return d;
+ }
+
+ function hardLock(why){
+   if(locked) return;
+   locked=true;
+   try{ persistDead(); }catch(e){}
+   try{
+     if(why==='hard') paintLock('انتهت مدة النسخة التجريبية','انتهت مدة الثلاثة أيام التجريبية لهذا الرابط.');
+     else if(why==='expired') paintLock('انتهت النسخة التجريبية','انتهت مدة الثلاثة أيام التجريبية (٧٢ ساعة) لهذه النسخة.');
+     else paintLock('انتهت النسخة التجريبية','تم إيقاف النسخة التجريبية على هذا الجهاز.');
+   }catch(e){}
+ }
+
+ function tick(start){
+   if(locked) return;
+   var now=Date.now();
+   if(now>HARD) return hardLock('hard');
+   var last=num(lGet(K_LS))||now;
+   if(now < last - TOL) return hardLock();      /* رجّع الساعة لورا */
+   if(now < start - TOL) return hardLock();     /* الساعة قبل تاريخ أول فتح */
+   if(now - start >= TTL) return hardLock('expired');    /* خلصت الـ72 ساعة */
+   persistLast(now);
+ }
+
+ gather(function(s){
+   var now=Date.now();
+   if(now>HARD) return hardLock('hard');        /* الرابط نفسه خلص */
+   if(s.dead) return hardLock();
+   if(s.last && now < s.last - TOL) return hardLock();
+   if(s.start && now < s.start - TOL) return hardLock();
+   if(s.start && (now - s.start) >= TTL) return hardLock('expired');
+   var start=s.start||now;
+   persistStart(start);
+   persistLast(now);
+   showBadge();
+   try{ setInterval(function(){ tick(start); },10000); }catch(e){}
+   try{ document.addEventListener('visibilitychange',function(){ tick(start); }); }catch(e){}
+   try{ window.addEventListener('focus',function(){ tick(start); }); }catch(e){}
+ });
+
+ /* وهو مقفول: نمنع أي اختصارات من توصل للسبورة */
+ try{
+   document.addEventListener('keydown',function(e){ if(locked){ try{e.stopPropagation();e.preventDefault();}catch(x){} } },true);
+   document.addEventListener('keypress',function(e){ if(locked){ try{e.stopPropagation();e.preventDefault();}catch(x){} } },true);
+ }catch(e){}
+})();
+</script>
