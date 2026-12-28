@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head><script id="buildtag">/* the one place a build number lives: change this line per build */
-var BUILD_TAG='b74';window.BUILD_TAG=BUILD_TAG;</script><script>/*SABTOUCH*/window.__sabTouch=function(){try{return (navigator.maxTouchPoints>0)||matchMedia('(pointer:coarse)').matches}catch(e){return false}};window.__sabFabs=function(){if(!window.__sabTouch())return;var ids=['eyebtn','m352pdfb','sablive-fab','b8frame'],els=[];ids.forEach(function(id){var e=document.getElementById(id);if(!e)return;var cs=getComputedStyle(e),r=e.getBoundingClientRect();if(cs.display==='none'||cs.visibility==='hidden'||r.width<8||r.height<8)return;els.push(e)});if(els.length<2)return;var h=0;els.forEach(function(e){var r=e.getBoundingClientRect();if(r.height>h)h=r.height});var pitch=Math.round(Math.max(44,h+6)),top=8;els.forEach(function(e){try{e.style.setProperty('position','fixed','important');e.style.setProperty('left','8px','important');e.style.setProperty('right','auto','important');e.style.setProperty('top',top+'px','important');e.style.setProperty('bottom','auto','important');e.style.setProperty('margin','0','important');e.style.setProperty('z-index','2147482600','important')}catch(x){}top+=pitch});};try{document.documentElement.className+=(window.__sabTouch()?' sab-touch':'')}catch(e){}window.__sabObs=new WeakSet();window.__sabHideFabs=function(){if(!window.__sabTouch())return;['sablive-fab','sabbora-fab','b8frame','eyebtn','m352pdfb','m352pdff','sabown','b8col','penstrip'].forEach(function(id){var e=document.getElementById(id);if(!e)return;try{if(getComputedStyle(e).display!=='none')e.style.setProperty('display','none','important')}catch(x){}try{if(!window.__sabObs.has(e)){window.__sabObs.add(e);new MutationObserver(function(){try{if(e.style.display!=='none')e.style.setProperty('display','none','important')}catch(x){}}).observe(e,{attributes:true,attributeFilter:['style','class']});}}catch(x){}});};try{addEventListener('DOMContentLoaded',window.__sabHideFabs);}catch(e){}try{setInterval(function(){window.__sabHideFabs();window.__sabFabs()},200);[80,400,1200,2500,4000].forEach(function(ms){setTimeout(window.__sabHideFabs,ms)});}catch(e){}</script><script>/*SABPEN*/(function(){try{
+var BUILD_TAG='b75';window.BUILD_TAG=BUILD_TAG;</script><script>/*SABTOUCH*/window.__sabTouch=function(){try{return (navigator.maxTouchPoints>0)||matchMedia('(pointer:coarse)').matches}catch(e){return false}};window.__sabFabs=function(){if(!window.__sabTouch())return;var ids=['eyebtn','m352pdfb','sablive-fab','b8frame'],els=[];ids.forEach(function(id){var e=document.getElementById(id);if(!e)return;var cs=getComputedStyle(e),r=e.getBoundingClientRect();if(cs.display==='none'||cs.visibility==='hidden'||r.width<8||r.height<8)return;els.push(e)});if(els.length<2)return;var h=0;els.forEach(function(e){var r=e.getBoundingClientRect();if(r.height>h)h=r.height});var pitch=Math.round(Math.max(44,h+6)),top=8;els.forEach(function(e){try{e.style.setProperty('position','fixed','important');e.style.setProperty('left','8px','important');e.style.setProperty('right','auto','important');e.style.setProperty('top',top+'px','important');e.style.setProperty('bottom','auto','important');e.style.setProperty('margin','0','important');e.style.setProperty('z-index','2147482600','important')}catch(x){}top+=pitch});};try{document.documentElement.className+=(window.__sabTouch()?' sab-touch':'')}catch(e){}window.__sabObs=new WeakSet();window.__sabHideFabs=function(){if(!window.__sabTouch())return;['sablive-fab','sabbora-fab','b8frame','eyebtn','m352pdfb','m352pdff','sabown','b8col','penstrip'].forEach(function(id){var e=document.getElementById(id);if(!e)return;try{if(getComputedStyle(e).display!=='none')e.style.setProperty('display','none','important')}catch(x){}try{if(!window.__sabObs.has(e)){window.__sabObs.add(e);new MutationObserver(function(){try{if(e.style.display!=='none')e.style.setProperty('display','none','important')}catch(x){}}).observe(e,{attributes:true,attributeFilter:['style','class']});}}catch(x){}});};try{addEventListener('DOMContentLoaded',window.__sabHideFabs);}catch(e){}try{setInterval(function(){window.__sabHideFabs();window.__sabFabs()},200);[80,400,1200,2500,4000].forEach(function(ms){setTimeout(window.__sabHideFabs,ms)});}catch(e){}</script><script>/*SABPEN*/(function(){try{
 var oSI=window.setInterval, pend=[];
 window.__sabPEN=0;
 window.setInterval=function(fn,ms){
@@ -18379,6 +18379,7 @@ function clear(){
   document.body.classList.remove('sabstack');
   R.style.removeProperty('--sab-top-h'); R.style.removeProperty('--sab-sl-h');
   var sl=document.getElementById('slbar'); if(sl)sl.style.removeProperty('transform');
+  var hn=document.getElementById('sabm-hint'); if(hn){hn.style.removeProperty('transform');hn.style.removeProperty('z-index')}
 }
 function apply(){
   try{
@@ -18395,6 +18396,16 @@ function apply(){
     /* the slides code writes its own position inline with !important, so a stylesheet cannot move it.
        It does not use transform, so lift it by that height instead. */
     sl.style.setProperty('transform','translateY(-'+th+'px)','important');
+    /* the first-run card sits where the slides bar now is; keep it whole and tappable above it */
+    var hint=document.getElementById('sabm-hint');
+    if(hint&&getComputedStyle(hint).display!=='none'){
+      hint.style.removeProperty('transform');
+      var hb=hint.getBoundingClientRect(), sb=sl.getBoundingClientRect();
+      if(hb.height>10&&hb.bottom>sb.top){
+        hint.style.setProperty('transform','translateY(-'+Math.round(hb.bottom-sb.top+10)+'px)','important');
+        hint.style.setProperty('z-index','2147483400','important');
+      }
+    }
   }catch(e){}
 }
 var T=0; function soon(){clearTimeout(T);T=setTimeout(apply,60)}
@@ -18404,6 +18415,8 @@ window.addEventListener('orientationchange',function(){setTimeout(apply,300)});
 try{var tp=document.getElementById('top'),sl=document.getElementById('slbar'),mb=document.getElementById('sabmwrap');
   if(window.ResizeObserver){var ro=new ResizeObserver(soon);[tp,sl,mb].forEach(function(e){if(e)ro.observe(e)})}
   if(sl)new MutationObserver(soon).observe(sl,{attributes:true,attributeFilter:['style','class']});
+  var hn=document.getElementById('sabm-hint');
+  if(hn)new MutationObserver(soon).observe(hn,{attributes:true,attributeFilter:['style','class']});
 }catch(e){}
 })();
 </script>
