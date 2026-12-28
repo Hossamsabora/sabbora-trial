@@ -18331,7 +18331,7 @@ function stuCursorDraw(m){
 window.__sabShare={startMonitor:startMonitor,stop:stopShare,mode:function(){return CURMODE;},on:function(){return !!CUR;},add:registerSender,remove:unregisterSender,sync:studentShareState,setLive:setLive,studentData:studentData,stuVideo:stuVideo,resetStudent:resetStudent};
 })();
 </script>
-<div id="sabbuild" style="position:fixed;left:52px;top:5px;z-index:2147483647;font:11px/1.2 system-ui,sans-serif;color:#888;background:rgba(255,255,255,.75);padding:1px 5px;border-radius:4px;pointer-events:none">نسخة b64</div><script id="sblcam-teacher">
+<div id="sabbuild" style="position:fixed;left:52px;top:5px;z-index:2147483647;font:11px/1.2 system-ui,sans-serif;color:#888;background:rgba(255,255,255,.75);padding:1px 5px;border-radius:4px;pointer-events:none">نسخة b65</div><script id="sblcam-teacher">
 /* ===== sblcam teacher: teacher camera out, student cameras in, student screen relay ===== */
 (function(){
 if(window.__SBLCAM_T) return; window.__SBLCAM_T=1;
@@ -20912,6 +20912,250 @@ setTimeout(tick,600); setTimeout(tick,2200); setTimeout(tick,5000);
 })();
 </script>
 
+
+<script id="zoomsel1">/* ===== b65: زرار «تكبير» — تكبير جزء معين من السبورة (zoom to a selected region) =====
+   Adds one floating button + the code it needs. Nothing else is changed:
+   it uses the board's own view transform (V/setView) so the pen, the eraser,
+   undo, page flip, save and export keep working exactly as they do now. */
+(function(){
+if(window.__zsel)return;window.__zsel=1;
+var d=document,cvEl=d.getElementById('c');
+if(!cvEl)return;
+
+/* ---------- style ---------- */
+var css=d.createElement('style');css.id='zselcss';
+css.textContent=[
+'#zselwrap{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:2147483400;direction:rtl;font-family:SabUI,"Segoe UI",Tahoma,sans-serif}',
+'#zselbtn{position:absolute;left:14px;bottom:120px;width:58px;height:58px;border-radius:16px;background:#f5a623;color:#111;border:0;padding:0;margin:0;box-shadow:0 4px 14px #0006;pointer-events:auto;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1;touch-action:manipulation}',
+'#zselbtn .zi{font-size:22px}',
+'#zselbtn .zt{font-size:12px;font-weight:700}',
+'#zselbtn.on{background:#c0392b;color:#fff}',
+'#zselov{position:absolute;left:0;top:0;width:100%;height:100%;display:none;cursor:crosshair;touch-action:none;pointer-events:auto;overflow:hidden}',
+'#zselrect{position:absolute;display:none;border:2px dashed #f5a623;box-shadow:0 0 0 9999px rgba(8,14,28,.34);pointer-events:none}',
+'#zselrl{position:absolute;right:-2px;top:-32px;background:#f5a623;color:#111;font-size:13px;font-weight:700;padding:6px 9px;border-radius:8px;white-space:nowrap}',
+'#zselhint{position:absolute;left:50%;top:30px;transform:translateX(-50%);display:none;align-items:center;gap:10px;background:#1e293b;color:#fff;padding:8px 8px 8px 12px;border-radius:12px;box-shadow:0 6px 24px #0008;font-size:13px;font-weight:700;pointer-events:auto;white-space:nowrap}',
+'#zselhint button{background:#f5a623;color:#111;border:0;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer}',
+'#zselbadge{position:absolute;left:50%;top:30px;transform:translateX(-50%);display:none;align-items:center;gap:10px;background:#1e293b;color:#fff;padding:7px 8px 7px 12px;border-radius:12px;box-shadow:0 6px 24px #0008;font-size:13px;font-weight:700;pointer-events:auto;white-space:nowrap}',
+'#zselbadge button{background:#f5a623;color:#111;border:0;border-radius:8px;padding:7px 12px;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer}'
+].join('\n');
+(d.head||d.documentElement).appendChild(css);
+
+/* ---------- ui ---------- */
+function mk(tag,id,txt){var e=d.createElement(tag);if(id)e.id=id;if(txt!=null)e.textContent=txt;return e;}
+var wrap=mk('div','zselwrap');
+
+var btn=mk('button','zselbtn');btn.type='button';
+var zi=mk('span',null,'🔍');zi.className='zi';
+var zt=mk('span',null,'تكبير');zt.className='zt';
+btn.appendChild(zi);btn.appendChild(zt);
+btn.title='تكبير جزء من السبورة: اضغط الزرار، وبعدها اسحب مستطيل حوالين الجزء اللي بتشرحه. اضغط «رجوع» أو Esc لترجع زي ما كان.';
+wrap.appendChild(btn);
+
+var ov=mk('div','zselov');
+var rect=mk('div','zselrect');
+var rlab=mk('div','zselrl');
+rect.appendChild(rlab);ov.appendChild(rect);
+
+var hint=mk('div','zselhint');
+hint.appendChild(mk('span',null,'اسحب مستطيل حوالين الجزء اللي عايز تكبّره'));
+var hx=mk('button','zselhx','إلغاء');hx.type='button';hint.appendChild(hx);
+
+var badge=mk('div','zselbadge');
+var bl=mk('span','zselbl','');
+var bx=mk('button','zselbx','رجوع ✖');bx.type='button';
+badge.appendChild(bl);badge.appendChild(bx);
+
+wrap.appendChild(ov);wrap.appendChild(hint);wrap.appendChild(badge);
+(d.body||d.documentElement).appendChild(wrap);
+
+/* ---------- state ---------- */
+var armed=false,saved=null,drag=null,anim=0,ovx=0,ovy=0;
+
+function view(){try{return V()}catch(e){return {z:1,x:0,y:0}}}
+function pageNo(){try{return cur}catch(e){return 0}}
+function toast(t){try{msg(t)}catch(e){}}
+function cw(){return cvEl.width||innerWidth}
+function ch(){return cvEl.height||innerHeight}
+
+function world(ev){
+  try{var p=pos(ev);if(p&&isFinite(p[0])&&isFinite(p[1]))return p}catch(e){}
+  var r=cvEl.getBoundingClientRect(),v=view();
+  var sx=cw()/(r.width||cw()||1),sy=ch()/(r.height||ch()||1);
+  return[((ev.clientX-r.left)*sx-v.x)/v.z,((ev.clientY-r.top)*sy-v.y)/v.z];
+}
+function clampRect(a,b){
+  var W=cw(),H=ch();
+  var x0=Math.max(0,Math.min(W,Math.min(a[0],b[0]))),x1=Math.max(0,Math.min(W,Math.max(a[0],b[0])));
+  var y0=Math.max(0,Math.min(H,Math.min(a[1],b[1]))),y1=Math.max(0,Math.min(H,Math.max(a[1],b[1])));
+  return[x0,y0,x1,y1];
+}
+function factorFor(x0,y0,x1,y1){
+  var W=cw(),H=ch();
+  var rw=Math.max(2,x1-x0),rh=Math.max(2,y1-y0);
+  return Math.min(8,Math.max(1,Math.min(W/rw,H/rh)*0.96));
+}
+
+/* the board's own setView, eased over ~220ms so the eye follows the move */
+function goTo(t,done){
+  var v=view(),z0=v.z,x0=v.x,y0=v.y,t0=0;
+  if(anim){cancelAnimationFrame(anim);anim=0}
+  var put=function(z,x,y){try{setView(z,x,y)}catch(e){}};
+  if(Math.abs(t.z-z0)<0.001&&Math.abs(t.x-x0)<1&&Math.abs(t.y-y0)<1){put(t.z,t.x,t.y);if(done)done();return}
+  var step=function(now){
+    if(!t0)t0=now;
+    var k=Math.min(1,(now-t0)/220);k=1-Math.pow(1-k,3);
+    put(z0+(t.z-z0)*k,x0+(t.x-x0)*k,y0+(t.y-y0)*k);
+    if(k<1){anim=requestAnimationFrame(step)}else{anim=0;put(t.z,t.x,t.y);if(done)done()}
+  };
+  anim=requestAnimationFrame(step);
+}
+
+function label(){try{var z=view().z;bl.textContent='🔍 تكبير ×'+(Math.round(z*10)/10)}catch(e){}}
+
+function showBadge(){badge.style.display='flex';label()}
+function hideBadge(){badge.style.display='none'}
+
+function setBtn(on,txt){if(on)btn.classList.add('on');else btn.classList.remove('on');zt.textContent=txt;}
+
+function arm(){
+  touched=true;
+  if(saved||armed)return;
+  armed=true;setBtn(true,'إلغاء');
+  try{
+    var cr=cvEl.getBoundingClientRect();
+    ov.style.left=Math.round(cr.left)+'px';ov.style.top=Math.round(cr.top)+'px';
+    ov.style.width=Math.round(cr.width)+'px';ov.style.height=Math.round(cr.height)+'px';
+    ovx=Math.round(cr.left);ovy=Math.round(cr.top);
+  }catch(e){ovx=0;ovy=0}
+  rect.style.display='none';ov.style.display='block';hint.style.display='flex';
+}
+function cancelArm(){
+  armed=false;drag=null;rect.style.display='none';ov.style.display='none';hint.style.display='none';
+  setBtn(false,'تكبير');
+}
+
+function unzoom(){
+  touched=true;
+  if(!saved)return;
+  var s=saved;saved=null;
+  hideBadge();setBtn(false,'تكبير');
+  if(pageNo()===s.page){goTo({z:s.z,x:s.x,y:s.y})}
+  else{try{pages[s.page].vw={z:s.z,x:s.x,y:s.y}}catch(e){}}
+}
+
+function apply(a,b){
+  var r=clampRect(a,b),W=cw(),H=ch();
+  var z=factorFor(r[0],r[1],r[2],r[3]);
+  var cx=(r[0]+r[2])/2,cy=(r[1]+r[3])/2;
+  var v=view();
+  saved={page:pageNo(),z:v.z,x:v.x,y:v.y};
+  setBtn(true,'رجوع');
+  showBadge();
+  goTo({z:z,x:W/2-cx*z,y:H/2-cy*z},label);
+}
+
+/* ---------- selection ---------- */
+function paint(cx,cy){
+  if(!drag)return;
+  var x0=Math.min(drag.sx,cx),x1=Math.max(drag.sx,cx),y0=Math.min(drag.sy,cy),y1=Math.max(drag.sy,cy);
+  drag.x0=x0;drag.y0=y0;drag.x1=x1;drag.y1=y1;
+  rect.style.display='block';
+  rect.style.left=(x0-ovx)+'px';rect.style.top=(y0-ovy)+'px';
+  rect.style.width=Math.max(0,x1-x0)+'px';rect.style.height=Math.max(0,y1-y0)+'px';
+  var A=world({clientX:drag.sx,clientY:drag.sy}),B=world({clientX:cx,clientY:cy});
+  var r=clampRect(A,B);
+  rlab.textContent='×'+factorFor(r[0],r[1],r[2],r[3]).toFixed(1);
+}
+
+ov.addEventListener('pointerdown',function(e){
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  e.preventDefault();e.stopPropagation();
+  try{ov.setPointerCapture(e.pointerId)}catch(x){}
+  drag={pid:e.pointerId,sx:e.clientX,sy:e.clientY};
+  paint(e.clientX,e.clientY);
+});
+ov.addEventListener('pointermove',function(e){
+  if(!drag||e.pointerId!==drag.pid)return;
+  e.preventDefault();e.stopPropagation();
+  paint(e.clientX,e.clientY);
+});
+ov.addEventListener('pointerup',function(e){
+  if(!drag||e.pointerId!==drag.pid)return;
+  e.preventDefault();e.stopPropagation();
+  var w=Math.abs(e.clientX-drag.sx),h=Math.abs(e.clientY-drag.sy);
+  var A=world({clientX:drag.sx,clientY:drag.sy}),B=world({clientX:e.clientX,clientY:e.clientY});
+  drag=null;rect.style.display='none';
+  if(w<28||h<28){cancelArm();toast('المستطيل صغير — اسحب أوسع شوية');return}
+  armed=false;ov.style.display='none';hint.style.display='none';
+  apply(A,B);
+});
+ov.addEventListener('pointercancel',function(e){
+  if(!drag)return;drag=null;rect.style.display='none';cancelArm();
+});
+
+/* ---------- buttons ----------
+   A tap on a touch screen does not always produce a click here (the board swallows
+   the synthesized click after a touch stroke), so every button acts on pointerup
+   and the click that follows is ignored. */
+function bindTap(el,fn){
+  var guard=0;
+  el.addEventListener('pointerdown',function(e){e.stopPropagation()});
+  el.addEventListener('pointerup',function(e){
+    e.preventDefault();e.stopPropagation();guard=Date.now();fn();
+  });
+  el.addEventListener('click',function(e){
+    e.preventDefault();e.stopPropagation();
+    if(Date.now()-guard<700)return;
+    fn();
+  });
+}
+bindTap(btn,function(){
+  if(armed){cancelArm();return}
+  if(saved){unzoom();return}
+  arm();
+});
+bindTap(hx,cancelArm);
+bindTap(bx,unzoom);
+
+addEventListener('keydown',function(e){
+  if(e.key!=='Escape'&&e.key!=='Esc')return;
+  if(armed){e.preventDefault();e.stopPropagation();cancelArm();return}
+  if(saved){e.preventDefault();e.stopPropagation();unzoom()}
+},true);
+
+/* a page flip ends the zoom on the page that was zoomed, so the badge never lies */
+try{
+  var pgEl=d.getElementById('pg');
+  if(pgEl&&window.MutationObserver){
+    new MutationObserver(function(){
+      try{
+        if(saved&&saved.page!==pageNo()){
+          var s=saved;saved=null;hideBadge();setBtn(false,'تكبير');
+          try{pages[s.page].vw={z:s.z,x:s.x,y:s.y}}catch(e){}
+        }
+      }catch(e){}
+    }).observe(pgEl,{childList:true,characterData:true,subtree:true});
+  }
+}catch(e){}
+
+/* if the board opens already magnified (the page keeps its view), offer the same
+   one press back to 100% instead of leaving him zoomed with no way out */
+var touched=false;
+[3000,7000].forEach(function(ms){
+  setTimeout(function(){
+    try{
+      if(touched||saved||armed)return;
+      var v=view();
+      if(Math.abs(v.z-1)<=0.02)return;
+      var p=P();
+      if(p&&p.pdf)return;
+      saved={page:pageNo(),z:1,x:0,y:0};
+      setBtn(true,'رجوع');showBadge();
+    }catch(e){}
+  },ms);
+});
+})();
+</script>
 <style id="sabtrial72css">
 #sabtrial-badge{position:fixed;top:5px;left:50%;transform:translateX(-50%);z-index:2147483300;pointer-events:none;background:rgba(245,166,35,.95);color:#1b2a4a;
  font:800 12px/1 Tahoma,'Segoe UI',Arial,sans-serif;padding:4px 11px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.28);
