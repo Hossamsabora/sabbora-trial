@@ -3,11 +3,11 @@ name: keepalive
 # Keeps the Render free web service sabbora-signal awake.
 # Render spins a free web service down after 15 minutes without inbound traffic
 # and takes about a minute to spin back up, so the join link looks dead to the
-# first student. One GET /health every 10 minutes resets that idle timer.
+# first student. One GET /health every 5 minutes resets that idle timer.
 
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '*/5 * * * *'
   workflow_dispatch:
 
 permissions:
