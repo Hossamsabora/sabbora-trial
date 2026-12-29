@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head><script id="buildtag">/* the one place a build number lives: change this line per build */
-var BUILD_TAG='b79';window.BUILD_TAG=BUILD_TAG;</script><script>/*SABTOUCH*/window.__sabTouch=function(){try{return (navigator.maxTouchPoints>0)||matchMedia('(pointer:coarse)').matches}catch(e){return false}};window.__sabFabs=function(){if(!window.__sabTouch())return;var ids=['eyebtn','m352pdfb','sablive-fab','b8frame'],els=[];ids.forEach(function(id){var e=document.getElementById(id);if(!e)return;var cs=getComputedStyle(e),r=e.getBoundingClientRect();if(cs.display==='none'||cs.visibility==='hidden'||r.width<8||r.height<8)return;els.push(e)});if(els.length<2)return;var h=0;els.forEach(function(e){var r=e.getBoundingClientRect();if(r.height>h)h=r.height});var pitch=Math.round(Math.max(44,h+6)),top=8;els.forEach(function(e){try{e.style.setProperty('position','fixed','important');e.style.setProperty('left','8px','important');e.style.setProperty('right','auto','important');e.style.setProperty('top',top+'px','important');e.style.setProperty('bottom','auto','important');e.style.setProperty('margin','0','important');e.style.setProperty('z-index','2147482600','important')}catch(x){}top+=pitch});};try{document.documentElement.className+=(window.__sabTouch()?' sab-touch':'')}catch(e){}window.__sabObs=new WeakSet();window.__sabHideFabs=function(){if(!window.__sabTouch())return;['sablive-fab','sabbora-fab','b8frame','eyebtn','m352pdfb','m352pdff','sabown','b8col','penstrip'].forEach(function(id){var e=document.getElementById(id);if(!e)return;try{if(getComputedStyle(e).display!=='none')e.style.setProperty('display','none','important')}catch(x){}try{if(!window.__sabObs.has(e)){window.__sabObs.add(e);new MutationObserver(function(){try{if(e.style.display!=='none')e.style.setProperty('display','none','important')}catch(x){}}).observe(e,{attributes:true,attributeFilter:['style','class']});}}catch(x){}});};try{addEventListener('DOMContentLoaded',window.__sabHideFabs);}catch(e){}try{setInterval(function(){window.__sabHideFabs();window.__sabFabs()},200);[80,400,1200,2500,4000].forEach(function(ms){setTimeout(window.__sabHideFabs,ms)});}catch(e){}</script><script>/*SABPEN*/(function(){try{
+var BUILD_TAG='b81';window.BUILD_TAG=BUILD_TAG;</script><script>/*SABTOUCH*/window.__sabTouch=function(){try{return (navigator.maxTouchPoints>0)||matchMedia('(pointer:coarse)').matches}catch(e){return false}};window.__sabFabs=function(){if(!window.__sabTouch())return;var ids=['eyebtn','m352pdfb','sablive-fab','b8frame'],els=[];ids.forEach(function(id){var e=document.getElementById(id);if(!e)return;var cs=getComputedStyle(e),r=e.getBoundingClientRect();if(cs.display==='none'||cs.visibility==='hidden'||r.width<8||r.height<8)return;els.push(e)});if(els.length<2)return;var h=0;els.forEach(function(e){var r=e.getBoundingClientRect();if(r.height>h)h=r.height});var pitch=Math.round(Math.max(44,h+6)),top=8;els.forEach(function(e){try{e.style.setProperty('position','fixed','important');e.style.setProperty('left','8px','important');e.style.setProperty('right','auto','important');e.style.setProperty('top',top+'px','important');e.style.setProperty('bottom','auto','important');e.style.setProperty('margin','0','important');e.style.setProperty('z-index','2147482600','important')}catch(x){}top+=pitch});};try{document.documentElement.className+=(window.__sabTouch()?' sab-touch':'')}catch(e){}window.__sabObs=new WeakSet();window.__sabHideFabs=function(){if(!window.__sabTouch())return;['sablive-fab','sabbora-fab','b8frame','eyebtn','m352pdfb','m352pdff','sabown','b8col','penstrip'].forEach(function(id){var e=document.getElementById(id);if(!e)return;try{if(getComputedStyle(e).display!=='none')e.style.setProperty('display','none','important')}catch(x){}try{if(!window.__sabObs.has(e)){window.__sabObs.add(e);new MutationObserver(function(){try{if(e.style.display!=='none')e.style.setProperty('display','none','important')}catch(x){}}).observe(e,{attributes:true,attributeFilter:['style','class']});}}catch(x){}});};try{addEventListener('DOMContentLoaded',window.__sabHideFabs);}catch(e){}try{setInterval(function(){window.__sabHideFabs();window.__sabFabs()},200);[80,400,1200,2500,4000].forEach(function(ms){setTimeout(window.__sabHideFabs,ms)});}catch(e){}</script><script>/*SABPEN*/(function(){try{
 var oSI=window.setInterval, pend=[];
 window.__sabPEN=0;
 window.setInterval=function(fn,ms){
@@ -17726,7 +17726,12 @@ function pin(){
   if(PINNING)return; PINNING=true;
   try{
     var t=document.getElementById('top'); if(!t)return;
-    var hs=document.getElementById('hstamp'); if(hs&&hs.parentNode){ hs.parentNode.removeChild(hs); }
+    /* b81 ROOT CAUSE of the bar jitter: this line removed #hstamp from the bar, and a
+       second script put it straight back. pin() runs on every pointerdown/pointerup
+       (i.e. on every stroke) and on every #top style mutation, so the bar re-flowed
+       dozens of times per second while writing and the tail buttons jumped ~120px.
+       #hstamp is already hidden by CSS (html body #top>#hstamp{display:none!important}),
+       so nothing needs removing here. */
     var MOB=window.__sabTouch(),SZ=MOB?36:44,GP=MOB?4:9;
     if(getComputedStyle(t).columnGap!==GP+'px'){ t.style.setProperty('gap',GP+'px','important'); t.style.setProperty('column-gap',GP+'px','important'); }
     for(var i=0;i<t.children.length;i++){
@@ -20812,26 +20817,9 @@ html.sab-touch #sabsheet{padding-bottom:110px !important;box-sizing:border-box !
 </script>
 
 <script id="b53btnfit">
-/* b49btnfit: b34 بيكتب ستايلات inline بـ!important على أزرار الشريط، فالنص بيتقص.
-   نصلّحها بنفس القوة (inline + important) وبنعيدها كل 700ms لأن b34 بيرجّعها. */
-(function(){
-  var IDS=['b8frame','b49ovbtn','b34sel','b34del'];
-  function fit(){
-    IDS.forEach(function(id){
-      var e=document.getElementById(id); if(!e) return;
-      e.style.setProperty('font-size','11px','important');
-      e.style.setProperty('line-height','1.05','important');
-      e.style.setProperty('padding-left','4px','important');
-      e.style.setProperty('padding-right','4px','important');
-      e.style.setProperty('white-space','nowrap','important');
-      e.style.setProperty('letter-spacing','0','important');
-      e.style.setProperty('overflow','visible','important');
-    });
-  }
-  fit();
-  document.addEventListener('DOMContentLoaded',fit);
-  setInterval(fit,700);
-})();
+/* removed in b81: this ran every 120ms and fought b80fix.fitTick (every 600ms)
+   over the same five buttons -> visible jitter of the far-end buttons.
+   Single owner for #b8frame/#b49ovbtn/#b34sel/#b34del/#bagerb is now b80fix. */
 </script>
 
 
@@ -22061,6 +22049,267 @@ addFrames();
 [300,900,2100,4100].forEach(function(t){setTimeout(function(){hookPanel();liftPanel()},t)});
 setInterval(function(){liftPanel()},1200);
 window.__hz3frames=HZ3;
+})();
+
+</script>
+<script id="b80fix">
+(function(){
+if(window.__b80)return; window.__b80=1;
+var origParent=null, origNext=null, wrapEl=null;
+function wrap(){
+  if(wrapEl&&wrapEl.parentNode)return wrapEl;
+  wrapEl=document.getElementById('hzpdfwrap');
+  if(!wrapEl){
+    wrapEl=document.createElement('div');
+    wrapEl.id='hzpdfwrap';
+    wrapEl.style.cssText='position:fixed;left:8px;right:auto;bottom:74px;max-width:min(560px,calc(100vw - 16px));z-index:2147482500;background:#0f172a;border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:8px;box-shadow:0 10px 34px rgba(0,0,0,.55);display:none;';
+    document.body.appendChild(wrapEl);
+  }
+  return wrapEl;
+}
+function sizeBag(b){
+  b.style.setProperty('width','100%','important');
+  b.style.setProperty('height','auto','important');
+  b.style.setProperty('min-height','44px','important');
+  b.style.setProperty('display','flex','important');
+  b.style.setProperty('flex-wrap','wrap','important');
+  b.style.setProperty('gap','6px','important');
+  b.style.setProperty('align-items','stretch','important');
+  [].forEach.call(b.children,function(k){
+    k.style.setProperty('flex','1 1 100%','important');
+    k.style.setProperty('width','auto','important');
+    k.style.setProperty('min-width','0','important');
+    k.style.setProperty('height','auto','important');
+    k.style.setProperty('min-height','38px','important');
+    k.style.setProperty('font-size','13px','important');
+    k.style.setProperty('white-space','normal','important');
+    k.style.setProperty('overflow','visible','important');
+  });
+}
+var EMO=/[\u{1F000}-\u{1FAFF}\u{FE0F}]/gu;
+function stripEmoji(el){
+  if(!el)return;
+  var w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,null);
+  var n;
+  while((n=w.nextNode())){
+    if(EMO.test(n.nodeValue)){ n.nodeValue=n.nodeValue.replace(EMO,'').replace(/\s{2,}/g,' ').trim(); }
+  }
+}
+function pdfTick(){
+  try{
+    var b=document.getElementById('bagflbg');
+    if(!b)return;
+    var w=wrap();
+    if(hzOpen){
+      if(b.parentNode!==w){
+        if(!origParent){origParent=b.parentNode;origNext=b.nextSibling;}
+        w.appendChild(b);
+      }
+      w.style.display='block';
+      sizeBag(b);
+      b.style.setProperty('width','min(560px,calc(100vw - 16px))','important');
+      b.style.setProperty('min-width','min(520px,calc(100vw - 16px))','important');
+      b.style.setProperty('max-width','none','important');
+      b.style.setProperty('height','auto','important');
+      b.style.setProperty('min-height','110px','important');
+      b.style.setProperty('max-height','none','important');
+      stripEmoji(b);
+      /* another bag (pens / eraser) opening closes this one, like the board's closeAll */
+      /* b81: no auto-close on any other .open bag (vertical bar keeps one open) */
+    }else{
+      w.style.display='none';
+      if(origParent&&b.parentNode===w){try{origParent.insertBefore(b,origNext||null)}catch(e){try{origParent.appendChild(b)}catch(e2){}}}
+    }
+  }catch(e){}
+}
+var FIT=['b8frame','b49ovbtn','b34sel','b34del','bagerb'];
+function fitTick(){
+  /* b81: this used to write width / min-width / padding / font-size on the five label
+     buttons every 600ms while the board writes 44px on its own timer. The two fought and
+     the buttons flipped size on every stroke - that was the shake. The board is the only
+     size owner now; this only makes sure a label is never clipped away. */
+  ['b8frame','b49ovbtn','b34sel','b34del','bagerb'].forEach(function(id){
+    var e=document.getElementById(id); if(!e)return;
+    e.style.setProperty('overflow','visible','important');
+    e.style.setProperty('white-space','nowrap','important');
+  });
+}
+function css(){
+  if(document.getElementById('b80css'))return;
+  var st=document.createElement('style'); st.id='b80css';
+  st.textContent=[
+    'html[dir="ltr"] #b8frame::after{content:" Frame";font-size:11px;font-weight:700}',
+    'html[dir="ltr"] #b34sel::after{content:" Select";font-size:11px;font-weight:700}',
+    'html[dir="ltr"] #b34del::after{content:" Delete";font-size:11px;font-weight:700}',
+    'html[dir="ltr"] #top .dd .ddb{max-width:none!important;width:auto!important;white-space:nowrap!important}',
+    '#b8frame{min-width:64px!important;flex:0 0 64px!important;width:auto!important;overflow:visible!important}',
+    '#b34sel{min-width:58px!important;flex:0 0 58px!important;width:auto!important;overflow:visible!important}',
+    '#b34del{min-width:54px!important;flex:0 0 54px!important;width:auto!important;overflow:visible!important}',
+    '#bagerb{min-width:60px!important;flex:0 0 60px!important;width:auto!important;overflow:visible!important}',
+    'html[dir="ltr"] #top{gap:5px!important}',
+    /* b81: reserve the two widths that used to change after the first stroke, so the row
+       never re-flows while the user writes. No text is clipped - only empty space is kept. */
+    'html #top>#m352pdfb{min-width:46px!important}',
+    'html.tb-left #top,html.tb-right #top{flex-wrap:wrap!important;max-height:calc(100vh - 6px)!important;align-content:flex-start!important}',
+    'html.tb-left #top>*,html.tb-right #top>*{height:40px!important;min-height:40px!important;max-height:40px!important}',
+    '@media (min-width:601px){html #top .cg{min-width:217px!important}}',
+    '#hzpdfwrap{width:min(560px,calc(100vw - 16px))!important;min-width:min(520px,calc(100vw - 16px))!important}',
+        '#hzpdfwrap #bagflbg{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;min-height:110px!important;max-height:none!important;position:static!important;border:0!important;background:transparent!important;padding:0!important;margin:0!important;order:0!important}',
+    '#hzpdfwrap #bagflbg .bagi{display:flex!important;flex-wrap:wrap!important;gap:6px!important;width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;position:static!important;background:transparent!important;border:0!important;padding:0!important;margin:0!important;overflow:visible!important}',
+    '#hzpdfwrap #bagflbg .bagi>*{flex:1 1 150px!important;min-width:0!important;max-width:100%!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;font-size:13px!important;min-height:38px!important;height:auto!important}',
+    '#hzpdfwrap #bagflbg .bx{background:#dc2626!important;color:#fff!important;border:0!important;border-radius:10px!important}',
+    '#hzpdfwrap #bagflbg,#hzpdfwrap #bagflbg *{box-sizing:border-box!important}',
+    'html.tb-left #hzpdfwrap{left:78px!important;right:auto!important;bottom:auto!important;top:70px!important}',
+    'html.tb-right #hzpdfwrap{right:78px!important;left:auto!important;bottom:auto!important;top:70px!important}',
+    '#hzpdfwrap button,#hzpdfwrap .bagi{border-radius:10px!important}',
+    '@media (max-width:430px){html[dir="ltr"] #b8frame::after,html[dir="ltr"] #b34sel::after,html[dir="ltr"] #b34del::after{font-size:9.5px} #top{gap:1px!important;padding-left:1px!important;padding-right:1px!important} #top button,#top .dd{padding-left:3px!important;padding-right:3px!important}}'
+  ].join('\n');
+  document.head.appendChild(st);
+}
+/* b81: the «PDF وصور» bag is a single element doing two jobs - it is the bar icon and
+   the panel - and it is always display:inline-flex!important, so it is only ever
+   invisible because it sits in the 0x0 #sabhold. Nothing in the board actually closes it:
+   .bx only strips the .open class. So this script owns open/closed: open moves it into
+   the floating wrapper, close puts it back into #sabhold. One owner, no fighting. */
+var hzOpen=false;
+
+function hzShow(){
+  if(hzOpen)return; hzOpen=true;
+  var b=document.getElementById('bagflbg'); if(!b)return;
+  var w=wrap();
+  if(!origParent){origParent=b.parentNode;origNext=b.nextSibling;}
+  w.appendChild(b); w.style.display='block';
+  b.style.setProperty('height','auto','important');
+  b.style.setProperty('min-height','110px','important');
+  b.style.setProperty('max-height','none','important');
+  sizeBag(b); stripEmoji(b);
+}
+function hzHide(){
+  if(!hzOpen)return; hzOpen=false;
+  var b=document.getElementById('bagflbg'); if(!b)return;
+  var w=wrap(); w.style.display='none';
+  if(origParent&&b.parentNode===w){try{origParent.insertBefore(b,origNext||null)}catch(e){try{origParent.appendChild(b)}catch(e2){}}}
+}
+document.addEventListener('click',function(e){
+  var t=e.target; if(!t||!t.closest)return;
+  if(t.closest('#bagflbg .bx')){ e.stopPropagation(); e.preventDefault(); hzHide(); return; }
+  if(t.closest('#bagflb')||t.closest('.m352lb')||t.closest('#m352pdfb')){
+    var isVert=document.documentElement.classList.contains('tb-left')||document.documentElement.classList.contains('tb-right');
+    if(isVert){
+      var ins=[].slice.call(document.querySelectorAll('#bagflbg .bagi > *')).filter(function(el){return /\u0625\u062f\u0631\u0627\u062c \u0639\u062f\u0629 \u0635\u0648\u0631/.test(el.textContent||'')})[0];
+      if(ins){setTimeout(function(){ins.click()},0);}
+      e.stopPropagation(); e.preventDefault();
+      return;
+    }
+    /* toggle once per gesture, after the board's own handler has run */
+    setTimeout(function(){ if(hzOpen)hzHide(); else hzShow(); },0);
+  }
+},true);
+document.addEventListener('keydown',function(e){ if(e.key==='Escape')hzHide() },true);
+try{
+  new MutationObserver(function(){
+    try{
+      if(!hzOpen)return;
+      var b=document.getElementById('bagflbg'); var w=wrap();
+      if(b&&hzOpen){
+        b.style.setProperty('width','min(560px,calc(100vw - 16px))','important');
+        b.style.setProperty('min-width','min(520px,calc(100vw - 16px))','important');
+        b.style.setProperty('max-width','none','important');
+        b.style.setProperty('height','auto','important');
+        b.style.setProperty('min-height','110px','important');
+        b.style.setProperty('max-height','none','important');
+      }
+      if(b&&w&&b.parentNode!==w){w.appendChild(b);w.style.display='block';sizeBag(b);
+        b.style.setProperty('height','auto','important');
+        b.style.setProperty('min-height','110px','important');
+        b.style.setProperty('max-height','none','important');}
+    }catch(e){}
+  }).observe(document.body,{childList:true,subtree:true});
+}catch(e){}
+/* b81: ONE writer for the bar's child order.
+   Several legacy scripts (sweep / build / arrange / mk) call appendChild on a node that
+   is already a child of the bar. appendChild then MOVES it to the end of the row, which
+   re-orders the bar and is exactly the shake the user sees while writing. A same-parent
+   appendChild is now a no-op, so those scripts can keep running without moving anything. */
+(function(){
+  if(window.__hzAppendGuard)return; window.__hzAppendGuard=1;
+  var AC=Node.prototype.appendChild, IB=Node.prototype.insertBefore;
+  Node.prototype.appendChild=function(n){
+    try{ if(n&&n.parentNode===this) return n; }catch(e){}
+    try{ if(window.__hzBarFrozen&&this&&this.id==='top') return n; }catch(e){}
+    return AC.call(this,n);
+  };
+  Node.prototype.insertBefore=function(n,r){
+    try{ if(window.__hzBarFrozen&&this&&this.id==='top'&&(!n||n.parentNode!==this)) return n; }catch(e){}
+    return IB.call(this,n,r);
+  };
+  /* the bar is built by the board in the first seconds; after that no routine is allowed
+     to add a NEW node to it (that is what re-flows the row and shakes the tail while the
+     user writes). Moves of existing children stay allowed. */
+  setTimeout(function(){ window.__hzBarFrozen=1; },9000);
+})();
+/* b81: the board adds a `.lt` class to long bar labels on a 1500ms timer, and `.lt`
+   makes those buttons narrower. So the tail of the bar shrinks a second after the page
+   loads / after the first stroke - the user sees the row jump. Apply the same rule
+   immediately so the geometry settles once, at load, instead of on first use. */
+function ltNow(){
+  try{
+    [].forEach.call(document.querySelectorAll('#top .ib:not(.lt)'),function(b){
+      if((b.textContent||'').replace(/\s/g,'').length>4)b.classList.add('lt');
+    });
+  }catch(e){}
+}
+/* b81: one owner for the bar's geometry. The board, my own fitters and the .lt class
+   each write sizes on their own timers, and every write re-flows the row - that is the
+   shake while writing. So: measure the bar once, after it has settled, and hold those
+   widths. Nothing is removed or re-ordered; only the size that was already on screen is
+   kept, so the row cannot move again. */
+var HZ_W=null, HZ_BUSY=0, HZ_OBS=null, HZ_T0=Date.now();
+function hzLock(){
+  if(HZ_BUSY)return;
+  HZ_BUSY=1;
+  try{
+    var t=document.getElementById('top'); if(!t)return;
+    /* vertical bar: the board writes flex-wrap:nowrap inline, so the column runs off the
+       bottom of a 768px screen. Re-assert a wrapping column here (single owner). */
+    var vert=document.documentElement.classList.contains('tb-left')||document.documentElement.classList.contains('tb-right');
+    if(vert){
+      t.style.setProperty('flex-wrap','wrap','important');
+      t.style.setProperty('max-height','calc(100vh - 6px)','important');
+      [].forEach.call(t.children,function(c){
+        if(c.id==='bagflbg')return;   /* the PDF panel lives in this element - never size it here */
+        c.style.setProperty('height','40px','important');
+        c.style.setProperty('min-height','40px','important');
+        c.style.setProperty('max-height','40px','important');
+      });
+    }
+    if(!HZ_W){
+      var kids=[].slice.call(t.children).filter(function(e){return e.getBoundingClientRect().width>0});
+      if(kids.length<10)return;
+      HZ_W=kids.map(function(e){return [e,Math.round(e.getBoundingClientRect().width)]});
+      return;
+    }
+    HZ_W.forEach(function(pair){
+      var e=pair[0],w=pair[1];
+      if(!e||!e.parentNode)return;
+      if(Math.abs(e.getBoundingClientRect().width-w)>0.6){
+        e.style.setProperty('flex','0 0 '+w+'px','important');
+        e.style.setProperty('width',w+'px','important');
+        e.style.setProperty('min-width',w+'px','important');
+        e.style.setProperty('max-width',w+'px','important');
+      }
+    });
+    if(!HZ_OBS){
+      HZ_OBS=new MutationObserver(function(){hzLock()});
+      HZ_OBS.observe(t,{attributes:true,attributeFilter:['style','class'],subtree:true});
+    }
+  }catch(e){}finally{HZ_BUSY=0}
+}
+addEventListener('resize',function(){HZ_W=null;HZ_T0=Date.now()},{passive:true});
+function tick(){ css(); pdfTick(); fitTick(); ltNow(); hzLock(); }
+tick();
+[300,900,1800,3200,5000].forEach(function(t){setTimeout(tick,t)});
+setInterval(tick,600);
 })();
 
 </script>
