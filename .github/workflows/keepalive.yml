@@ -1,0 +1,77 @@
+name: keepalive
+
+# Keeps the Render free web service sabbora-signal awake.
+# Render spins a free web service down after 15 minutes without inbound traffic
+# and takes about a minute to spin back up, so the join link looks dead to the
+# first student. One GET /health every 10 minutes resets that idle timer.
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: keepalive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ping signal server (3 attempts)
+        id: ping
+        continue-on-error: true
+        run: |
+          URL="https://sabbora-signal.onrender.com/health"
+          ok=0
+          for i in 1 2 3; do
+            out=$(curl -sS -m 60 -w ' HTTP%{http_code}' "$URL" 2>&1 || true)
+            echo "attempt $i: $out"
+            if [ "${out##* HTTP}" = "200" ] && [ "${out#*sabbora-signal ok}" != "$out" ]; then
+              ok=1
+              break
+            fi
+            sleep 25
+          done
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+
+      - name: Daily heartbeat (keeps the schedule from being disabled after 60 idle days)
+        if: steps.ping.outputs.ok == '1'
+        continue-on-error: true
+        run: |
+          day=$(date -u +%Y-%m-%d)
+          mkdir -p .keepalive
+          if [ "$(head -c 10 .keepalive/last-ping.txt 2>/dev/null)" != "$day" ]; then
+            date -u +%Y-%m-%dT%H:%M:%SZ > .keepalive/last-ping.txt
+            git config user.name "sabbora-keepalive"
+            git config user.email "keepalive@users.noreply.github.com"
+            git add .keepalive/last-ping.txt
+            git commit -m "keepalive: ping ok $day"
+            git push
+          fi
+
+      - name: Open or update an issue when the server is down
+        if: steps.ping.outputs.ok != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="keepalive: sabbora-signal not answering"
+          body="3 attempts to https://sabbora-signal.onrender.com/health failed in a row. Run: $RUN_URL"
+          num=$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number' 2>/dev/null || true)
+          if [ -n "$num" ] && [ "$num" != "null" ]; then
+            gh issue comment "$num" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi
+
+      - name: Fail the run when the server is down
+        if: steps.ping.outputs.ok != '1'
+        run: exit 1
