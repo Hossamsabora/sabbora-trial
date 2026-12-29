@@ -4,11 +4,11 @@ name: keepalive
 # Render spins a free web service down after 15 minutes without inbound traffic
 # and takes about a minute to spin back up, so the join link looks dead to the
 # first student. One GET /health every 5 minutes during teaching hours only
-# (06:00-21:00 Cairo = 04:00-18:55 UTC): about 15h/day instead of 24h.
+# (06:00-23:55 Cairo = 04:00-21:55 UTC): about 18h/day instead of 24h.
 
 on:
   schedule:
-    - cron: '*/5 4-18 * * *'
+    - cron: '*/5 4-21 * * *'
   workflow_dispatch:
 
 permissions:
