@@ -26,20 +26,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Ping signal server (3 attempts)
+      - name: Ping signal server (4 attempts, tolerates a waking instance)
         id: ping
         continue-on-error: true
         run: |
           URL="https://sabbora-signal.onrender.com/health"
           ok=0
-          for i in 1 2 3; do
-            out=$(curl -sS -m 60 -w ' HTTP%{http_code}' "$URL" 2>&1 || true)
-            echo "attempt $i: $out"
+          # Render answers 502 while a free instance is waking; give it up to ~4 attempts x 90s.
+          for i in 1 2 3 4; do
+            out=$(curl -sS -m 90 -w ' HTTP%{http_code}' "$URL" 2>&1 || true)
+            echo "attempt $i: ${out:0:200}"
             if [ "${out##* HTTP}" = "200" ] && [ "${out#*sabbora-signal ok}" != "$out" ]; then
               ok=1
               break
             fi
-            sleep 25
+            sleep 20
           done
           echo "ok=$ok" >> "$GITHUB_OUTPUT"
 
@@ -65,7 +66,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           title="keepalive: sabbora-signal not answering"
-          body="3 attempts to https://sabbora-signal.onrender.com/health failed in a row. Run: $RUN_URL"
+          body="4 attempts to https://sabbora-signal.onrender.com/health failed in a row (502s or no answer). Run: $RUN_URL"
           num=$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number' 2>/dev/null || true)
           if [ -n "$num" ] && [ "$num" != "null" ]; then
             gh issue comment "$num" --body "$body"
